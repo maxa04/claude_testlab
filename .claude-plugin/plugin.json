@@ -1,0 +1,5 @@
+{
+  "name": "testumgebung",
+  "version": "0.1.0",
+  "description": "Richtet Schritt für Schritt eine Testumgebung auf einem vorhandenen Proxmox-Server ein"
+}

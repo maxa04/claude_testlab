@@ -1,0 +1,12 @@
+{
+  "name": "testumgebung",
+  "description": "Testumgebung auf dem eigenen Proxmox-Server",
+  "owner": { "name": "maxa04" },
+  "plugins": [
+    {
+      "name": "testumgebung",
+      "source": "./",
+      "description": "Geführtes Setup für Tests auf dem eigenen Proxmox-Server"
+    }
+  ]
+}
