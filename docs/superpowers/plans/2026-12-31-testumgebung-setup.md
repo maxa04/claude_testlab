@@ -31,7 +31,7 @@
 - [x] **2. Rechte** `rights.py`: `admin_script(cfg)`, `revoke_script(cfg)`, `compare(cfg, version, actual, members) -> (missing, extra)`.
 - [x] **3. Proxmox** `proxmox.py`: `probe(host, port)`, `Client.login()`, `Client.get(path)`.
 - [x] **4. Passwort** `secret.py`: Schlüsselbund, sonst `$XDG_RUNTIME_DIR`.
-- [x] **5. Programm** `cli.py`: `doctor probe set show admin-script password forget check save`.
+- [x] **5. Programm** `cli.py`: `doctor probe set show discard script password check save forget`.
 - [x] **6. Skill und Readme**, `claude plugin validate`.
 
 Jede Aufgabe: Test zuerst. Der Test läuft gegen einen nachgebildeten Proxmox-Server mit TLS.

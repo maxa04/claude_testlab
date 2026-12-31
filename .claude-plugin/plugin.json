@@ -1,5 +1,9 @@
 {
   "name": "testumgebung",
-  "version": "0.1.0",
-  "description": "Richtet Schritt für Schritt eine Testumgebung auf einem vorhandenen Proxmox-Server ein"
+  "version": "0.2.0",
+  "description": "Richtet Schritt für Schritt eine Testumgebung auf einem vorhandenen Proxmox-Server ein",
+  "author": {
+    "name": "maxa04"
+  },
+  "repository": "https://github.com/maxa04/claude_testlab"
 }

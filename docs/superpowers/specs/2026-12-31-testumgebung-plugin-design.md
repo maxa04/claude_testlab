@@ -88,7 +88,7 @@ Eine Frage nach der anderen, mit Vorgaben und Überspringen, wo es sinnvoll ist:
 
 **Selbstdiagnose [Vorschlag]:** `status` wiederholt auf Wunsch alle Prüfungen des Setups: Anmeldung, Rechte, Speicher, Guest Agent, KVM, Schlüsselbund. Zu jedem Fehler gibt es den Befehl zur Behebung.
 
-**Geltungsbereich:** „Alle Projekte“ speichert die Einstellungen beim Nutzer, „nur dieses Projekt“ in einer lokalen, von Git ausgenommenen Projektdatei. Gibt es beides, gilt die Projekteinstellung. Passwörter liegen in beiden Fällen im Schlüsselbund. `manage` kann den Geltungsbereich später ändern.
+**Geltungsbereich:** „Alle Projekte“ speichert die Einstellungen beim Nutzer, „nur dieses Projekt“ ebenfalls beim Nutzer, zugeordnet zum Projektordner. Im Projekt selbst liegen keine Zugangseinstellungen, damit ein fremdes Repo keinen Server unterschieben kann. Gibt es beides, gilt die Projekteinstellung. Passwörter liegen in beiden Fällen im Schlüsselbund. `manage` kann den Geltungsbereich später ändern.
 
 ## 8. VMs und Vorlagen erstellen
 
@@ -197,7 +197,7 @@ Eigenes Repo mit Plugin und Marketplace-Datei:
 - **Rückfragen:** Löschen, Entfernen und Aufräumen sind eigene MCP-Werkzeuge mit der Markierung `anthropic/requiresUserInteraction`. Laut Doku fragt Claude Code damit in jedem Modus nach und lehnt ab, wenn niemand antworten kann. Die Rückfrage nennt Name und VM-Nummer. Ein Hook ist nur zweite Sicherung.
 - **Zurücksetzen** ist ein normales Werkzeug mit üblicher Rückfrage, die der Nutzer für Testschleifen dauerhaft erlauben kann. Es wirkt nur auf eigene Testmaschinen.
 
-Die eingebaute Plugin-Konfiguration (`userConfig`) reicht nicht: Sie passt nicht zu mehreren Servern, lässt sich nicht aus einem Befehl heraus öffnen und speichert Passwörter unter Linux in einer Datei. Passwörter liegen deshalb im Schlüsselbund von Ubuntu (Secret Service), benannt nach Server und Account, damit das Entfernen in einem Projekt kein Passwort löscht, das andere Projekte brauchen. Einstellungen liegen unter `~/.config/testumgebung/` oder in der Projektdatei, damit auch der Terminalbefehl sie findet.
+Die eingebaute Plugin-Konfiguration (`userConfig`) reicht nicht: Sie passt nicht zu mehreren Servern, lässt sich nicht aus einem Befehl heraus öffnen und speichert Passwörter unter Linux in einer Datei. Passwörter liegen deshalb im Schlüsselbund von Ubuntu (Secret Service), benannt nach Server und Account, damit das Entfernen in einem Projekt kein Passwort löscht, das andere Projekte brauchen. Einstellungen liegen unter `~/.config/testumgebung/`, damit auch der Terminalbefehl sie findet.
 
 **Ohne erreichbaren Schlüsselbund**, etwa auf Ubuntu ohne Desktop, legt der Terminalbefehl das Passwort nur für die laufende Anmeldung im Arbeitsspeicher-Ordner des Benutzers (`$XDG_RUNTIME_DIR`) ab, nur für ihn lesbar. Fehlt es, nennt das Plugin den Terminalbefehl. `status` zeigt, welcher Weg aktiv ist. Ohne Desktop gibt der Terminalbefehl auch den Panel-Link aus.
 

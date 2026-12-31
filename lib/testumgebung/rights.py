@@ -1,4 +1,5 @@
 """Rechte des Proxmox-Accounts: Soll-Liste, Befehle für den Administrator, Abgleich."""
+import textwrap
 
 TEST_POOL, FEST_POOL = "claude-test", "claude-fest"
 _BASIS = ["Pool.Audit", "VM.Allocate", "VM.Audit", "VM.PowerMgmt", "VM.Console", "VM.Snapshot",
@@ -14,7 +15,7 @@ def _agent(major):
     return _AGENT[8 if major <= 8 else 9]
 
 
-def required(cfg, major, node="pve"):
+def required(cfg, major, node):
     test = _BASIS + _agent(major)
     paths = {f"/pool/{TEST_POOL}": test, f"/pool/{FEST_POOL}": test + _FEST,
              f"/storage/{cfg['disk_storage']}": _SPEICHER, f"/storage/{cfg['image_storage']}": _SPEICHER,
@@ -24,41 +25,103 @@ def required(cfg, major, node="pve"):
     return paths
 
 
-def admin_script(cfg):
-    """Mehrfach ausführbar. Die Version erkennt das Skript auf dem Server selbst."""
-    user = cfg["user"]
+# Die Skripte werden aus einem Chat kopiert: kurze Zeilen, kein Heredoc, eine Klammer um alles.
+# Die Klammer hält die Shell des Nutzers offen, wenn ein Befehl scheitert.
+_START = ["(", "set -eE", "trap 'echo ABBRUCH: Bitte die Meldung oben zeigen.' ERR"]
+
+INFO_SCRIPT = """(
+echo "== Version und Node"
+pveversion; hostname -s
+echo "== Speicher fuer Festplatten"
+pvesm status --content images
+echo "== Speicher fuer ISOs"
+pvesm status --content iso
+echo "== Netzwerk"
+ls /sys/class/net | grep -E '^vmbr|^br'
+echo "== Fingerabdruck"
+cd /etc/pve/local
+c=pve-ssl.pem
+if [ -e pveproxy-ssl.pem ]; then c=pveproxy-ssl.pem; fi
+openssl x509 -noout -fingerprint -sha256 -in $c
+)
+"""
+
+
+def _parts(name, privs):
+    lines = textwrap.wrap(" ".join(privs), 48, break_long_words=False, break_on_hyphens=False)
+    return [f'{name}="{lines[0]}"', *(f'{name}="${name} {x}"' for x in lines[1:])]
+
+
+def create_script(cfg):
+    """Mehrfach ausführbar. Prüft Version, Speicher und Netzwerk, bevor es etwas ändert."""
+    user, bridge = cfg["user"], cfg["bridge"]
     storages = dict.fromkeys((cfg["disk_storage"], cfg["image_storage"]))
-    lines = [
-        "bash -e <<'TESTUMGEBUNG'",
-        f'AGENT="{" ".join(_AGENT[9])}"',
-        f"if pveversion | grep -q 'pve-manager/[1-8]\\.'; then AGENT=\"{_AGENT[8][0]}\"; fi",
-        'rolle() { pveum role add "$1" --privs "$2" 2>/dev/null || pveum role modify "$1" --privs "$2"; }',
-        'pool() { pveum pool add "$1" --comment "$2" 2>/dev/null || pveum pool modify "$1" --comment "$2"; }',
-        'recht() { pveum acl modify "$1" --users "$2" --roles "$3"; }',
-        "",
-        f'rolle TestumgebungTest "{" ".join(_BASIS)} $AGENT"',
-        f'rolle TestumgebungFest "{" ".join(_BASIS + _FEST)} $AGENT"',
-        f'rolle TestumgebungSpeicher "{" ".join(_SPEICHER)}"',
+    out = [
+        *_START,
+        "V=$(pveversion | sed -n 's|^pve-manager/\\([0-9]*\\).*|\\1|p')",
+        'if [ "${V:-0}" -lt 8 ]; then',
+        '  echo "ABBRUCH: Proxmox 8 oder 9 noetig."; exit 1',
+        "fi",
+        *(f"pvesm status --storage {s} >/dev/null" for s in storages),
+        f"if [ ! -e /sys/class/net/{bridge} ]; then",
+        f'  echo "ABBRUCH: {bridge} gibt es hier nicht."; exit 1',
+        "fi",
+        f'A="{" ".join(_AGENT[9])}"',
+        f'if [ "$V" -eq 8 ]; then A="{_AGENT[8][0]}"; fi',
+        "gibt() {",
+        '  pveum "$1" list --output-format json \\',
+        '    | grep "\\"$2\\"" >/dev/null',
+        "}",
+        "rolle() {",
+        '  if gibt role "$1"; then m=modify; else m=add; fi',
+        '  pveum role $m "$1" --privs "$2"',
+        "}",
+        "pool() {",
+        '  if gibt pool "$1"; then return 0; fi',
+        '  pveum pool add "$1" --comment "$2"',
+        "}",
+        "recht() {",
+        f"  pveum acl modify \"$1\" --roles \"$2\" \\",
+        f"    --users {user}",
+        "}",
+        *_parts("B", _BASIS), *_parts("F", _FEST), *_parts("S", _SPEICHER),
+        'rolle TestumgebungTest "$B $A"',
+        'rolle TestumgebungFest "$B $F $A"',
+        'rolle TestumgebungSpeicher "$S"',
         'rolle TestumgebungNetz "SDN.Use"',
         f'pool {TEST_POOL} "Wegwerf-Testmaschinen von Claude Code"',
-        f'pool {FEST_POOL} "Vorlagen und Buildserver von Claude Code"',
-        f'pveum user add {user} --comment "Claude Code Testumgebung" 2>/dev/null || pveum user modify {user} --enable 1',
-        f"recht /pool/{TEST_POOL} {user} TestumgebungTest",
-        f"recht /pool/{FEST_POOL} {user} TestumgebungFest",
-        *(f"recht /storage/{s} {user} TestumgebungSpeicher" for s in storages),
-        f"recht /sdn/zones/localnetwork/{cfg['bridge']} {user} TestumgebungNetz",
+        f'pool {FEST_POOL} "Vorlagen und Buildserver"',
+        f"if ! gibt user {user}; then",
+        f"  pveum user add {user} \\",
+        '    --comment "Claude Code Testumgebung"',
+        "fi",
+        f"recht /pool/{TEST_POOL} TestumgebungTest",
+        f"recht /pool/{FEST_POOL} TestumgebungFest",
+        *(f"recht /storage/{s} TestumgebungSpeicher" for s in storages),
+        f"recht /sdn/zones/localnetwork/{bridge} TestumgebungNetz",
     ]
     if cfg.get("node_audit"):
-        lines += ['rolle TestumgebungNode "Sys.Audit"', f'recht "/nodes/$(hostname)" {user} TestumgebungNode']
-    return "\n".join(lines + ["echo 'Fertig: Account und Rechte sind angelegt.'", "TESTUMGEBUNG", ""])
+        out += ['rolle TestumgebungNode "Sys.Audit"',
+                f'recht "/nodes/{cfg.get("node") or "$(hostname -s)"}" TestumgebungNode']
+    return "\n".join(out + ['echo "Fertig: Account und Rechte sind angelegt."', ")", ""])
 
 
 def revoke_script(cfg):
     """Nimmt dem Account alles. Pools und VMs bleiben, damit nichts verloren geht."""
-    return "\n".join([f"pveum user delete {cfg['user']}", *(f"pveum role delete {r} 2>/dev/null" for r in ROLES), ""])
+    return "\n".join([*_START, f"pveum user delete {cfg['user']}", f"for r in {' '.join(ROLES[:3])} \\",
+                      f"  {' '.join(ROLES[3:])}; do", "  pveum role delete $r 2>/dev/null || true", "done",
+                      'echo "Fertig: Der Zugriff ist entzogen."', ")", ""])
 
 
-def compare(cfg, major, actual, pool_vmids, node="pve"):
+def cleanup_command(cfg, path):
+    """Befehl für ein Recht, das von einer früheren Auswahl übrig ist."""
+    for prefix, role in (("/storage/", ROLES[2]), ("/sdn/zones/localnetwork/", ROLES[3]), ("/nodes/", ROLES[4])):
+        if path.startswith(prefix):
+            return f"pveum acl delete {path} --users {cfg['user']} --roles {role}"
+    return None
+
+
+def compare(cfg, major, actual, pool_vmids, node):
     """Gibt (fehlende, überflüssige) Rechte als Listen von (Pfad, Rechte) zurück."""
     need = required(cfg, major, node)
     missing = [(p, m) for p, privs in need.items() if (m := [x for x in privs if x not in actual.get(p, {})])]
