@@ -1,0 +1,17 @@
+description: >
+  Gib Claude Code einen eigenen, begrenzten Bereich auf deinem Proxmox-Server.
+  Plugin mit geführtem Setup für Account, Rechte und Verbindungstest.
+topics:
+  - ai
+  - ai-agents
+  - developer-tools
+  - automation
+  - proxmox
+  - proxmox-ve
+  - homelab
+  - virtual-machine
+  - testing
+  - claude-code
+  - claude-code-plugin
+  - ubuntu
+homepage: ""
