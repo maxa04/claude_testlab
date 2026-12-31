@@ -245,7 +245,7 @@ class Panel:
     def state(self):
         out = dict(befehle=dict(passwort=self.command("password"), test=self.command("check")),
                    projekt=self.project, buildserver_modul=bool(self.build),
-                   zwecke={k: z["titel"] for k, z in sizing.ZWECKE.items() if k != "windows-ui"})
+                   zwecke={k: z["titel"] for k, z in sizing.ZWECKE.items() if k not in ("windows-ui", "container")})
         try:
             env = self.env
             out.update(env.status())
@@ -280,7 +280,7 @@ class Panel:
             m = self.machine(dict(vmid=int(ziel)))
             if m["pool"] == "extern":
                 return []
-            path, used, total = f"/nodes/{env.node}/qemu/{int(ziel)}/rrddata", "mem", "maxmem"
+            path, used, total = env._vm(ziel, "/rrddata"), "mem", "maxmem"
         out = []
         for row in env.client.get(path, timeframe="hour"):
             cpu, mem, size = row.get("cpu"), row.get(used), row.get(total)
@@ -425,7 +425,7 @@ class Panel:
             raise _bad("Zu dieser VM gibt es keinen Buildserver-Eintrag mehr. Bitte entfernen.")
 
         def run(progress):
-            self.build.create_vm(env, str(m["vorlage"]), name, progress=progress)
+            self.build.resume(env, name, progress)
             return dict(meldung=f"Buildserver {name} ist fertig.")
 
         return self._job(f"Buildserver {name} fertig einrichten", ["erstellen", f"vm:{m['vmid']}", f"build:{name}"], run)

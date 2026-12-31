@@ -14,8 +14,8 @@ description: Kompiliert Android-Projekte auf dem Buildserver und testet sie im E
 
 ## 1. Buildserver
 
-1. `status`. Ohne Buildserver: vorhandenen Ubuntu-Rechner eintragen (`/testumgebung:manage`) oder VM erstellen (`/testumgebung:create`). Dazusagen: Google unterstützt den schnellen Emulator offiziell nicht in einer VM. Mit verschachtelter Virtualisierung klappt es erfahrungsgemäß, sicherer ist ein eigener Ubuntu-Rechner oder ein angeschlossenes Gerät.
-2. `buildserver_pruefen` und Hinweise erklären. Ohne KVM nur kompilieren oder ein Gerät verwenden.
+1. `status`. Ohne Buildserver: vorhandenen Ubuntu-Rechner eintragen (`/testumgebung:manage`) oder einen erstellen (`/testumgebung:create`): Container, wenn nur gebaut wird, VM, wenn auch der Emulator laufen soll. Bei einer VM dazusagen: Google unterstützt den schnellen Emulator offiziell nicht in einer VM. Mit verschachtelter Virtualisierung klappt es erfahrungsgemäß, sicherer ist ein eigener Ubuntu-Rechner oder ein angeschlossenes Gerät.
+2. `buildserver_pruefen` und Hinweise erklären. Ohne KVM und in Containern nur kompilieren oder ein Gerät verwenden.
 3. Fehlt das Android-SDK: Der Nutzer liest die Lizenz unter developer.android.com/studio/terms und nimmt sie selbst an. Erst nach seinem ausdrücklichen Ja `android_einrichten` mit `lizenz_angenommen: true`. Dauert 10 bis 20 Minuten.
 
 ## 2. Bauen

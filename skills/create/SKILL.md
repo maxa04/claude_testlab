@@ -37,7 +37,16 @@ description: Erstellt eine neue VM-Vorlage (Ubuntu oder Windows 11) oder einen B
 
 ## 2c. Buildserver
 
-Aus einer fertigen Linux-Vorlage mit Zweck `build` oder `android`: `buildserver_erstellen`. Danach bei Android weiter mit `/testumgebung:android`.
+Zuerst fragen, was gebraucht wird:
+
+- **Nur kompilieren → Container (Empfehlung):** in Minuten fertig, sparsam bei RAM und Speicherplatz, keine Vorlage nötig. Kein Android-Emulator, kein Bildschirm.
+- **Kompilieren und Android-Emulator → VM:** besser vom Server getrennt, braucht eine Vorlage und verschachtelte Virtualisierung.
+
+**Container:** `empfehlung` mit Zweck `container`, Größe bestätigen lassen, dann `buildserver_erstellen` mit `art: container`. Proxmox lädt die Ubuntu-Vorlage selbst. Meldet das Werkzeug, dass ein Speicher keine Container oder Container-Templates aufnimmt, die genannte Einstellung vom Nutzer in Proxmox ändern lassen. Bricht es ab, denselben Aufruf mit demselben Namen wiederholen.
+
+**VM:** aus einer fertigen Linux-Vorlage mit Zweck `build` oder `android`: `buildserver_erstellen` mit `vorlage`.
+
+Danach bei Android weiter mit `/testumgebung:android`.
 
 ## Wenn etwas scheitert
 

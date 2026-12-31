@@ -38,8 +38,8 @@ und mit `save --scope user` oder `save --scope project` übernehmen (derselbe Be
   1. `buildserver_suchen` mit Adresse und Benutzername. Fingerabdruck zeigen und vom Nutzer am Rechner selbst vergleichen lassen: `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`
   2. Den genannten Freigabe-Befehl führt der Nutzer in seinem Terminal aus.
   3. `buildserver_eintragen`, dann `buildserver_pruefen`.
-- **Als VM erstellen:** `/testumgebung:create`
-- **Entfernen:** `buildserver_austragen`. Der Rechner bleibt unverändert.
+- **Als Container oder VM erstellen:** `/testumgebung:create`
+- **Entfernen:** `buildserver_austragen`. Rechner, VM oder Container bleiben unverändert.
 
 ## Fehlende Maschinen
 

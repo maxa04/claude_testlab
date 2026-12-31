@@ -11,6 +11,8 @@ ZWECKE = {
                        grund="Microsoft verlangt 2 Kerne, 4 GB RAM und 64 GB. Mit dem Minimum ist Windows sehr träge."),
     "build": dict(titel="Kompilieren, Ubuntu", cores=6, ram=12, disk=80, min=(2, 4, 40),
                   grund="Compiler nutzen viele Kerne; Quellcode und Zwischenstände brauchen Platz."),
+    "container": dict(titel="Nur kompilieren, sparsamer Container", cores=4, ram=8, disk=50, min=(2, 4, 25),
+                      grund="Belegt RAM und Platz nur bei Bedarf. Für den Android-Emulator ist eine VM nötig."),
     "android": dict(titel="Android kompilieren und ein Emulator", cores=8, ram=24, disk=150, min=(4, 16, 80),
                     grund="Google nennt 16 GB RAM als Minimum für Android Studio mit Emulator und empfiehlt 32 GB."),
 }

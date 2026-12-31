@@ -647,7 +647,7 @@ function drawMachines() {
   const other = S.maschinen.filter(m => m.pool !== "extern" && !m.aufbau && !(m.eigene && (m.art === "test" || m.art === "vorlage")));
   show($("m-otherbox"), other.length > 0);
   paint($("m-other"), other.map(sig), () => table(["Maschine", "Zustand", "Art", "Aktionen"], other.map(m => [nameCell(m), status(m),
-    m.eigene ? (m.art === "bau" ? "Buildserver" : m.art) : "nicht vom Plugin verwaltet", m.eigene ? actions(m) : h("span", {class: "muted"}, "keine")])));
+    m.eigene ? (m.art === "bau" ? (m.typ === "lxc" ? "Buildserver (Container)" : "Buildserver") : m.art) : "nicht vom Plugin verwaltet", m.eigene ? actions(m) : h("span", {class: "muted"}, "keine")])));
   const templates = S.maschinen.filter(m => m.eigene && m.art === "vorlage" && !m.aufbau);
   show($("f-create"), templates.length > 0);
   show($("c-empty"), templates.length === 0);
@@ -712,7 +712,7 @@ function drawAccess() {
     button("Übernehmen", "ad" + m.vmid, async b => { if (await act("adopt", {vmid: m.vmid}, b)) await loadPage(); })])));
   const names = Object.keys(S.buildserver || {});
   paint($("z-builds"), [names, builds, jobs.filter(j => j.status === "laeuft").length], () => names.length ? names.map(n => buildCard(n, true))
-    : h("p", {class: "muted"}, "Noch kein Buildserver eingetragen. Als neue VM erstellst du einen mit /testumgebung:create."));
+    : h("p", {class: "muted"}, "Noch kein Buildserver eingetragen. Als neue VM oder Container erstellst du einen mit /testumgebung:create."));
   show($("f-scan"), S.buildserver_modul);
 }
 function usageView(w) {
@@ -722,11 +722,11 @@ function usageView(w) {
 function buildCard(name, manage) {
   const e = S.buildserver[name] || {}, u = builds[name];
   return h("div", {class: "group"},
-    h("h3", {}, name, " ", h("span", {class: "muted mono"}, e.art === "vm" ? `VM ${e.vmid}` : `${e.user}@${e.host}`)),
+    h("h3", {}, name, " ", h("span", {class: "muted mono"}, e.art === "vm" ? `${e.typ === "lxc" ? "Container" : "VM"} ${e.vmid}` : `${e.user}@${e.host}`)),
     !S.buildserver_modul ? h("p", {class: "muted"}, "Die Auslastung kann diese Version noch nicht lesen.") : !u ? h("p", {class: "muted"}, "Auslastung wird abgefragt.")
       : u.ok ? usageView(u.werte) : h("p", {class: "note bad"}, u.fehler),
     manage && S.buildserver_modul ? h("div", {class: "acts"}, button("Prüfen", "bchk" + name, b => act("build_check", {name}, b)), button("Aus der Liste nehmen", "bdel" + name, async b => {
-      if (await ask(`Buildserver ${name} aus der Liste nehmen?`, "Der Rechner oder die VM bleibt bestehen. Das Plugin nutzt ihn nur nicht mehr.", "Aus der Liste nehmen", true)) act("build_remove", {name}, b);
+      if (await ask(`Buildserver ${name} aus der Liste nehmen?`, "Rechner, VM oder Container bleiben bestehen. Das Plugin nutzt ihn nur nicht mehr.", "Aus der Liste nehmen", true)) act("build_remove", {name}, b);
     }, "danger")) : null);
 }
 async function scan(event) {

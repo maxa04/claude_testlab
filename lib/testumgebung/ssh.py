@@ -155,8 +155,9 @@ class Ssh:
 def project_files(root):
     """Dateien eines Projekts. In Git-Projekten ohne alles, was .gitignore ausschließt."""
     root = Path(root).resolve()
-    r = subprocess.run(["git", "-C", str(root), "ls-files", "-coz", "--exclude-standard"], capture_output=True)
-    if r.returncode == 0:
+    r = shutil.which("git") and subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-coz", "--exclude-standard"], capture_output=True)
+    if r and r.returncode == 0:
         names = [Path(os.fsdecode(n)) for n in r.stdout.split(b"\0") if n]
     else:
         names = []

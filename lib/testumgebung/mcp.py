@@ -359,10 +359,16 @@ def buildserver_eintragen(ctx, progress, name, adresse, benutzer, hostkey, port=
     return build.add_external(ctx.env, name, adresse, benutzer, hostkey, port)
 
 
-@tool("buildserver_erstellen", "Erstellt aus einer Linux-Vorlage einen dauerhaften Buildserver als VM.",
-      dict(name=S, vorlage=M, **SIZE), ["name", "vorlage"])
-def buildserver_erstellen(ctx, progress, name, vorlage, cores=None, ram_gb=None, disk_gb=None):
-    from . import build
+@tool("buildserver_erstellen", "Erstellt einen dauerhaften Buildserver. art „vm“ (Standard) braucht eine Linux-Vorlage "
+      "und kann auch den Android-Emulator. art „container“ ist sparsamer, braucht keine Vorlage und kann nur kompilieren. Setzt mit "
+      "demselben Namen einen abgebrochenen Aufbau fort.",
+      dict(name=S, art=dict(S, enum=["vm", "container"]), vorlage=dict(M, description="nur bei art vm"), **SIZE), ["name"])
+def buildserver_erstellen(ctx, progress, name, art="vm", vorlage=None, cores=None, ram_gb=None, disk_gb=None):
+    from . import build, container
+    if art == "container":
+        return container.create(ctx.env, name, cores, ram_gb, disk_gb, progress=progress)
+    if not vorlage:
+        raise Fehler("Für einen Buildserver als VM fehlt die Vorlage. Ohne Vorlage geht art „container“.")
     r = ctx.env.recommend("android")
     return build.create_vm(ctx.env, vorlage, name, cores or r["cores"], ram_gb or r["ram"], disk_gb or r["disk"], progress)
 

@@ -369,3 +369,9 @@ def test_over_real_ssh(sshd, tmp_path):
     assert Path(b.fetch(slug, "aus.apk", tmp_path / "dl")).read_text() == "hallo"
     assert b.usage()["ram_total"] > 0
     assert str(home) in b.base
+
+
+def test_project_files_without_git(tmp_path, monkeypatch):
+    (tmp_path / "a.txt").write_text("a")
+    monkeypatch.setattr(ssh.shutil, "which", lambda name: None)
+    assert ssh.project_files(tmp_path) == [tmp_path / "a.txt"]

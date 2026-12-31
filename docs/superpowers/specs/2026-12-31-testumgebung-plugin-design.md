@@ -1,6 +1,6 @@
 # Konzept: Claude-Code-Plugin „testumgebung“
 
-Stand: 2026-12-31 · Status: umgesetzt in Version 1.0.0, Abweichungen in Abschnitt 17
+Stand: 2026-12-31 · Status: umgesetzt seit Version 1.0.0, Abweichungen in Abschnitt 17
 
 Kennzeichnung: **[Nutzer]** = so gewünscht, **[Vorschlag]** = Festlegung des Autors, kann geändert werden.
 
@@ -251,6 +251,7 @@ Bibliotheken, Dateiformate, Namen der MCP-Werkzeuge, genaue Texte, Bildgröße u
 - **Test-Pool:** Er enthält zusätzlich das Recht `VM.Config.Options`, weil Klone den Löschschutz der Vorlage übernehmen und das Plugin ihn dort wieder entfernen muss.
 - **Zurücksetzen ohne Start-Snapshot** löscht nicht von selbst. Claude muss dafür das Lösch-Werkzeug nutzen, das immer nachfragt; das Panel fragt im eigenen Dialog.
 - **Linux-Desktop** installiert `linux-image-generic`, weil dem Kernel der Cloud-Images die Grafiktreiber fehlen. Der Probelauf prüft, ob der Desktop wirklich startet.
+- **Buildserver als Container (ab 1.1.0):** Wer nur kompiliert, kann statt der VM einen unprivilegierten LXC-Container nehmen. Er braucht keine Vorlage und keine neuen Rechte. Proxmox lädt das Ubuntu-Abbild selbst. Der SSH-Hostschlüssel wird über die Proxmox-Konsole gelesen, weil Container keinen Guest Agent haben. Emulator und Bildschirm gibt es dort nicht; UI-Tests bleiben in VMs.
 - **Sperren:** Panel und MCP-Server können nicht gleichzeitig an derselben Maschine arbeiten.
 - **Proxmox 8:** Der Administrator legt mit einem Skript eine Rohfassung an, der Rest läuft automatisch.
 - Einzelne Löschaufträge laufen ohne zusätzlichen Hook, die Markierung `requiresUserInteraction` ist die Sicherung.

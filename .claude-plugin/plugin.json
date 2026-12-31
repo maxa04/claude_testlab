@@ -1,6 +1,6 @@
 {
   "name": "testumgebung",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Testumgebung auf deinem Proxmox-Server: VMs erstellen, Oberflächen testen, Android bauen, aufräumen, mit Webpanel",
   "author": {
     "name": "maxa04"

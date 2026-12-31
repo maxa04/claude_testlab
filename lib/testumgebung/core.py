@@ -55,7 +55,7 @@ class Umgebung:
         self.project = str(project)
         self.cfg, self.origin = config.load_saved(project)  # ein unterbrochenes Setup steuert nie den Betrieb
         self._client, self._node, self._major, self._where = client, node, None, None
-        self._lock = threading.RLock()
+        self._lock, self._types = threading.RLock(), {}
         self.registry = Registry(f"{self.cfg.get('host')}:{self.cfg['port']}")
 
     # ---------- Verbindung ----------
@@ -92,18 +92,28 @@ class Umgebung:
             self._major = int(str(self.client.get("/version")["version"]).split(".")[0])
         return self._major
 
+    def _type(self, vmid):
+        """qemu oder lxc. Bei eigenen Maschinen zählt das Verzeichnis, sonst die letzte Pool-Liste."""
+        e = self.registry.get(vmid)
+        return e.get("typ", "qemu") if e else self._types.get(str(vmid), "qemu")
+
     def _vm(self, vmid, tail=""):
-        return f"/nodes/{self.node}/qemu/{int(vmid)}{tail}"
+        return f"/nodes/{self.node}/{self._type(vmid)}/{int(vmid)}{tail}"
 
     def _config(self, vmid):
-        return self.client.get(self._vm(vmid, "/config"))
+        c = self.client.get(self._vm(vmid, "/config"))
+        return dict(c, name=c["hostname"]) if "hostname" in c else c
 
     def _pool(self, pool):
         """Mitglieder eines Pools nach VM-Nummer."""
-        return {str(m["vmid"]): m for m in self.client.get(f"/pools/{pool}").get("members") or [] if "vmid" in m}
+        out = {str(m["vmid"]): m for m in self.client.get(f"/pools/{pool}").get("members") or [] if "vmid" in m}
+        self._types.update({i: m.get("type", "qemu") for i, m in out.items()})
+        return out
 
     def _same_name(self, vmid, e, member):
         """Die Pool-Liste hinkt bis zu 10 Sekunden hinterher. Maßgeblich ist die Konfiguration der VM."""
+        if member.get("type", "qemu") != e.get("typ", "qemu"):
+            return False  # die Nummer gehört inzwischen etwas anderem
         return member.get("name") == e["name"] or self._config(vmid).get("name") == e["name"]
 
     # ---------- Übersicht ----------
@@ -144,7 +154,7 @@ class Umgebung:
                             cpu=m.get("cpu"), ram_used=round((m.get("mem") or 0) / GB, 1), uptime=m.get("uptime", 0))
                 if own:
                     item.update({k: e[k] for k in ("os", "zweck", "erstellt", "ablauf", "vorlage", "ip", "aufbau",
-                                                   "ersetzt_durch", "snapshot") if k in e})
+                                                   "ersetzt_durch", "snapshot", "typ") if k in e})
                     item["abgelaufen"] = bool(e.get("ablauf") and e["ablauf"] < now)
                     item["in_arbeit"] = self.registry.held(e["id"])
                 out.append(item)
@@ -200,6 +210,8 @@ class Umgebung:
         member = self._pool(e["pool"]).get(str(vmid)) if e["pool"] in (TEST, FEST) else None
         if not member:
             raise Fehler(f"{e['name']} (VM {vmid}) liegt nicht mehr im Pool {e['pool']}. Es wurde nichts geändert.")
+        if member.get("type", "qemu") != e.get("typ", "qemu"):
+            raise Fehler(f"Nummer {vmid} gehört nicht mehr {e['name']} aus dem Verzeichnis. Es wurde nichts geändert.")
         c = self._config(vmid)
         description = str(c.get("description", ""))
         if c.get("name") != e["name"] or _marker(e["id"]) not in description.replace("\n", " ").split(" ")[0]:
@@ -229,7 +241,8 @@ class Umgebung:
             self.client.put(self._vm(vmid, "/config"), protection=0)  # nur von der Vorlage geerbt
         if self._state(vmid) != "stopped":
             progress(f"{e['name']} wird gestoppt")
-            self.client.do("POST", self._vm(vmid, "/status/stop"), dict(timeout=60))
+            self.client.do("POST", self._vm(vmid, "/status/stop"),
+                           {} if self._type(vmid) == "lxc" else dict(timeout=60))
         progress(f"{e['name']} wird gelöscht")
         self.client.do("DELETE", self._vm(vmid), dict(purge=1))
         self.registry.remove(vmid, only=e["id"])
@@ -277,6 +290,10 @@ class Umgebung:
         os_name = "windows" if str(c.get("ostype", "")).startswith("win") else "linux"
         entry = dict(id=item["id"], name=item["name"], pool=item["pool"], erstellt=now, os=os_name, user=USER,
                      art="test" if test else "bau" if builder else "vorlage", schutz_frei=test)
+        lxc = dict(typ="lxc") if self._type(vmid) == "lxc" else {}
+        if lxc and not builder:
+            raise Fehler("Container können nur als Buildserver übernommen werden.")
+        entry.update(lxc)
         if test:
             names = [s["name"] for s in self.client.get(self._vm(vmid, "/snapshot"))]
             entry.update(ablauf=now + self.cfg["ttl_hours"] * 3600, snapshot="start" in names)
@@ -284,7 +301,7 @@ class Umgebung:
         if builder:
             short, taken = re.sub(r"-\d+$", "", item["name"]).removeprefix("cb-"), self.registry.all("buildserver")
             self.registry.put(item["name"] if short in taken else short, dict(
-                art="vm", vmid=int(vmid), vm_name=item["name"], server=self.registry.server, erstellt=now), "buildserver")
+                art="vm", vmid=int(vmid), vm_name=item["name"], server=self.registry.server, erstellt=now, **lxc), "buildserver")
         if builder or test or os_name == "windows":
             entry = dict(entry, hinweis="Der Zugriff klappt nur mit dem SSH-Schlüssel, mit dem die Maschine erstellt "
                          f"wurde. Fehlt er ({ssh.key_file()}), bitte neu erstellen.")
@@ -855,11 +872,14 @@ class Umgebung:
         return self.client.get(self._vm(vmid, "/agent/" + tail), **params)
 
     def ip(self, vmid, timeout=60, progress=_still):
-        """IPv4-Adresse aus dem Guest Agent. Das Netz wird nie abgesucht."""
-        end = time.monotonic() + timeout
+        """IPv4-Adresse aus dem Guest Agent, bei Containern von Proxmox. Das Netz wird nie abgesucht."""
+        from . import container
+        end, lxc = time.monotonic() + timeout, self._type(vmid) == "lxc"
         while True:
             try:
-                for i in self._agent(vmid, "network-get-interfaces")["result"]:
+                if lxc and (found := container.ip(self, vmid)):
+                    return found
+                for i in [] if lxc else self._agent(vmid, "network-get-interfaces")["result"]:
                     if i.get("name", "").startswith(("lo", "docker", "br-", "veth", "virbr", "Loopback")):
                         continue
                     for a in i.get("ip-addresses") or []:
@@ -870,19 +890,24 @@ class Umgebung:
                 if getattr(e, "status", 0) == 403:
                     raise
             if time.monotonic() > end:
-                raise Fehler("Der Guest Agent meldet keine Adresse. Die Konsole zeigt, wo die Maschine hängt.")
-            progress("Warten auf den Guest Agent")
+                raise Fehler("Der Container hat keine Adresse bekommen. Gibt es im Netz einen DHCP-Server?" if lxc else
+                             "Der Guest Agent meldet keine Adresse. Die Konsole zeigt, wo die Maschine hängt.")
+            progress("Warten auf die Netzwerkadresse" if lxc else "Warten auf den Guest Agent")
             time.sleep(3)
 
     def ssh(self, ref, timeout=60, progress=_still):
         """SSH-Verbindung. Der Hostschlüssel kommt über den Guest Agent, nicht aus dem Netz."""
         vmid, e = self.entry(ref)
         self.verify(vmid, e)
+        key = e.get("hostkey")
+        if not key and e.get("typ") == "lxc":
+            from . import container
+            key = container.hostkey(self, vmid)
         ip = self.ip(vmid, timeout, progress)
         path = r"C:\ProgramData\ssh\ssh_host_ed25519_key.pub" if e["os"] == "windows" else \
             "/etc/ssh/ssh_host_ed25519_key.pub"
-        key, end = e.get("hostkey"), time.monotonic() + max(timeout, 120)
-        if not key or e.get("aufbau") not in (None, "verallgemeinern"):
+        end = time.monotonic() + max(timeout, 120)
+        if e.get("typ") != "lxc" and (not key or e.get("aufbau") not in (None, "verallgemeinern")):
             problem = "kein gültiger Schlüssel"
             while True:
                 try:
@@ -903,6 +928,8 @@ class Umgebung:
     def console(self, ref):
         from .console import Console
         vmid, e = self.entry(ref)
+        if e.get("typ") == "lxc":
+            raise Fehler(f"{e['name']} ist ein Container und hat keinen Bildschirm.")
         self.verify(vmid, e)
         for attempt in range(3):  # direkt nach dem Start oder unter Last klappt der erste Aufbau nicht immer
             try:
@@ -916,6 +943,8 @@ class Umgebung:
     def launch(self, ref, command):
         """Startet ein Programm in der sichtbaren Sitzung des Testbenutzers. Gibt die Logdatei zurück."""
         vmid, e = self.entry(ref)
+        if e.get("typ") == "lxc":
+            raise Fehler(f"{e['name']} ist ein Container und hat keinen Bildschirm.")
         shell = self.ssh(vmid)
         if e["os"] == "windows":
             from . import windows

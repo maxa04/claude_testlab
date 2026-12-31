@@ -50,7 +50,7 @@ Wenn du Proxmox betreibst und Claude Code unter Ubuntu nutzt, nimmt dir dieses P
 - **Zugriff mit klarer Grenze:** Claude bekommt einen eigenen Account und zwei eigene Bereiche. Deine übrigen VMs bleiben außen vor.
 - **VMs, die sich selbst einrichten:** Aus einer Vorlage entstehen Testmaschinen, die du jederzeit auf den Anfang zurücksetzen kannst.
 - **Empfehlungen statt Raten:** Für jeden Testzweck schlägt das Plugin CPU, RAM und Festplatte vor, passend zu dem, was dein Server frei hat.
-- **Android bauen und testen:** Ein Ubuntu-Buildserver kompiliert deine App und startet sie im Emulator.
+- **Android bauen und testen:** Ein Ubuntu-Buildserver kompiliert deine App und startet sie im Emulator. Willst du nur bauen, reicht ein sparsamer Container ohne Emulator.
 - **Aufräumen ohne Risiko:** Du siehst zuerst eine Liste und wählst aus. Gelöscht wird nur, was das Plugin nachweislich selbst erstellt hat.
 - **Webpanel:** Auslastung, Maschinen, Buildserver, Berichte und Aufräumen im Browser.
 - **Kein Passwort im Chat:** Du gibst es verdeckt im Terminal ein, es landet im Schlüsselbund.
@@ -150,9 +150,10 @@ Claude Code läuft mit deinen Benutzerrechten. Das Plugin gibt das Passwort nie 
 |---|---|
 | Setup, Rechte, Verbindungstest | an einem echten Proxmox VE 9.3 |
 | Vorlagen, Klone, Zurücksetzen, Löschregeln, Aufräumen | an einem echten Proxmox VE 9.3 mit einer leeren Mini-VM |
-| Abschottung vom privaten Netz | Regeln an Proxmox VE 9.3 gesetzt, ihre Wirkung noch nicht gemessen |
+| Abschottung vom privaten Netz | an einem echten Proxmox VE 9.3 gemessen: lokales Netz zu, Internet offen |
 | Bildschirm, Maus und Tastatur | Bild an Proxmox VE 9.3, Eingaben an einer echten QEMU-VM |
 | Einrichtung von Ubuntu mit Desktop, Programm öffnen | in einer echten Ubuntu-VM, außerhalb von Proxmox |
+| Buildserver als Container | an einem echten Proxmox VE 9.3 erstellt, eingerichtet, Befehl ausgeführt |
 | Buildserver, Android-SDK und App-Build | auf einem echten Ubuntu |
 | Webpanel | Bedienung im Browser mit Beispieldaten, Messwerte an Proxmox VE 9.3 |
 | **Windows-Vorlagen** | nur nachgebildet, noch keine echte Installation |

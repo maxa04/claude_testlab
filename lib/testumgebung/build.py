@@ -124,30 +124,39 @@ def remove(env, name):
             else:
                 env.registry.remove(vmid)
         if not out["hinweis"]:
-            out["admin_befehl"] = f"qm set {vmid} --protection 0 && qm destroy {vmid}"
+            tool = "pct" if e.get("typ") == "lxc" else "qm"
+            out["admin_befehl"] = f"{tool} set {vmid} --protection 0 && {tool} destroy {vmid}"
     env.registry.remove(name, "buildserver")
     return out
+
+
+def resume(env, name, progress=core._still):
+    """Setzt einen halbfertigen Buildserver fort. None, wenn unter dem Namen nichts angefangen ist."""
+    old = env.registry.get(name, "buildserver")
+    if not old:
+        return None
+    machine = env.registry.get(old.get("vmid")) if old.get("server") == env.registry.server else None
+    if old["art"] != "vm" or old.get("server") != env.registry.server:
+        raise Fehler(f"Ein Buildserver namens {name} ist schon eingetragen.")
+    if machine and env.registry.held(machine["id"]):
+        raise Fehler(f"{name} wird gerade schon erstellt. Bitte warten, bis das fertig ist.")
+    if machine and machine.get("name") == old["vm_name"] and str(old["vmid"]) in env._pool(core.FEST):
+        if not machine.get("aufbau"):
+            raise Fehler(f"Der Buildserver {name} ist schon fertig.")
+        with env.hold(machine):
+            return _finish_vm(env, str(old["vmid"]), name, progress)
+    if machine and machine.get("name") == old["vm_name"]:
+        env.registry.remove(old["vmid"])
+    env.registry.remove(name, "buildserver")
+    return None
 
 
 def create_vm(env, template, name, cores=None, ram=None, disk=None, progress=core._still):
     """Vollklon einer eigenen Linux-Vorlage als dauerhafter Buildserver. Ein Abbruch wird beim nächsten Aufruf mit
     demselben Namen fortgesetzt."""
     name = _check(core.NAME, name, "Name")
-    old = env.registry.get(name, "buildserver")
-    if old:
-        machine = env.registry.get(old.get("vmid")) if old.get("server") == env.registry.server else None
-        if old["art"] != "vm" or old.get("server") != env.registry.server:
-            raise Fehler(f"Ein Buildserver namens {name} ist schon eingetragen.")
-        if machine and env.registry.held(machine["id"]):
-            raise Fehler(f"{name} wird gerade schon erstellt. Bitte warten, bis das fertig ist.")
-        if machine and machine.get("name") == old["vm_name"] and str(old["vmid"]) in env._pool(core.FEST):
-            if not machine.get("aufbau"):
-                raise Fehler(f"Der Buildserver {name} ist schon fertig.")
-            with env.hold(machine):
-                return _finish_vm(env, str(old["vmid"]), name, progress)
-        if machine and machine.get("name") == old["vm_name"]:
-            env.registry.remove(old["vmid"])
-        env.registry.remove(name, "buildserver")
+    if done := resume(env, name, progress):
+        return done
     tid, t = env.entry(template, "vorlage")
     if t["pool"] != core.FEST or t["os"] != "linux" or t.get("aufbau"):
         raise Fehler("Als Buildserver geht nur eine fertige, vom Plugin erstellte Linux-Vorlage.")
@@ -172,8 +181,8 @@ def create_vm(env, template, name, cores=None, ram=None, disk=None, progress=cor
         return _clone_vm(env, entry, clone, name, progress)
 
 
-def _clone_vm(env, entry, clone, name, progress):
-    progress(f"{entry['name']} wird als vollständige Kopie erstellt")
+def _clone_vm(env, entry, clone, name, progress, text="Vollständige Kopie wird erstellt"):
+    progress(f"{entry['name']}: {text}")
     try:
         vmid = str(env._new(clone, entry))
     except Fehler:
@@ -186,6 +195,9 @@ def _clone_vm(env, entry, clone, name, progress):
 
 def _finish_vm(env, vmid, name, progress):
     e = env.registry.get(vmid)
+    if e.get("typ") == "lxc":
+        from . import container
+        return container.finish(env, vmid, name, progress)
     env.verify(vmid, e)
     size = e["groesse"]
     if e["aufbau"] == "klonen":
@@ -280,6 +292,7 @@ class Build:
         if not self.entry:
             raise Fehler(f"Kein Buildserver namens {name} eingetragen.")
         self._shell = self._home = None
+        self.container = self.entry.get("typ") == "lxc"
 
     # ---------- Verbindung ----------
     def _machine(self):
@@ -418,7 +431,10 @@ true""", 90)
             elif key in info:
                 info[key] = value
         notes = info["hinweise"]
-        if info["kvm"] == "fehlt":
+        if self.container:
+            notes.append("Dieser Buildserver ist ein Container: Kompilieren geht, der Android-Emulator nicht. "
+                         "Dafür einen Buildserver als VM erstellen.")
+        elif info["kvm"] == "fehlt":
             text = ("/dev/kvm fehlt: Der Android-Emulator kann hier nicht laufen, Kompilieren geht. ")
             if self.entry["art"] == "vm":
                 text += ("In der Proxmox-Shell prüfen: cat /sys/module/kvm_intel/parameters/nested (AMD: kvm_amd) "
@@ -472,7 +488,7 @@ true""", 90)
         api = _check(re.compile(r"[3-9]\d(\.\d)?"), api or API, "Android-API")
         if "." not in api and int(api) >= 37:
             api += ".0"  # ab Android 17 heißen die Pakete so
-        libs = " ".join(EMU_LIBS)
+        libs = " ".join([] if self.container else EMU_LIBS)
         missing = self._sh(f"""
 have() {{ dpkg-query -W -f='${{Status}}' "$1" 2>/dev/null | grep -q 'ok installed'; }}
 # JAVA_HOME setzt das Vorspann-Skript, sobald ein JDK 21 oder 17 da ist.
@@ -514,6 +530,8 @@ rm -rf "$ANDROID_HOME/cmdline-tools/latest"; mv "$t/cmdline-tools" "$ANDROID_HOM
         major = api.split(".")[0]
         wanted = ["platform-tools", "emulator", f"platforms;android-{api}", f"build-tools;{major}.0.0",
                   f"system-images;android-{api};google_apis;x86_64"]
+        if self.container:  # ohne KVM nutzlos und zusammen mehrere GB groß
+            wanted = [p for p in wanted if p != "emulator" and not p.startswith("system-images")]
         progress("Android-SDK wird installiert. Das dauert einige Minuten.")
         # Neuere Werkzeuge reichen an die „Android CLI“ weiter, die ohne diesen Schalter Nutzungsdaten sendet.
         r = self._job('w="$B/android/ohne-metriken"; mkdir -p "$B/android"; printf \'#!/bin/sh\\nexec "%s" --no-metrics "$@"\\n\' '
@@ -604,13 +622,20 @@ rm -rf "$ANDROID_HOME/cmdline-tools/latest"; mv "$t/cmdline-tools" "$ANDROID_HOM
                 found.append(dict(serial=parts[0], state=parts[1], model=extra.get("model", "")))
         return found
 
+    def _no_container(self):
+        if self.container:
+            raise Fehler(f"{self.name} ist ein Container und kann nur kompilieren. Für den Emulator einen Buildserver "
+                         "als VM erstellen oder ein echtes Gerät verwenden.")
+
     def _require_kvm(self):
+        self._no_container()
         if self._sh("test -r /dev/kvm && test -w /dev/kvm", check=False).rc:
             raise Fehler("Ohne Zugriff auf /dev/kvm läuft der Android-Emulator nicht brauchbar. Kompilieren geht "
                          "weiterhin. Abhilfe: verschachtelte Virtualisierung und CPU-Typ host (Proxmox), "
                          "sudo usermod -aG kvm $USER, oder ein echtes Gerät per adb. Details zeigt die Prüfung.")
 
     def avd_create(self, name, api=None, device="pixel_7"):
+        self._no_container()
         name, device = _check(AVD, name, "Emulatorname"), _check(DEVICE, device, "Gerätetyp")
         api = _check(re.compile(r"[3-9]\d(\.\d)?"), api or API, "Android-API")
         if "." not in api and int(api) >= 37:
