@@ -28,7 +28,8 @@ IMAGES = "https://cloud-images.ubuntu.com"
 NAME = re.compile(r"[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?")
 PAKET = re.compile(r"[a-z0-9][a-z0-9.+-]{0,80}")
 GB = 1024 ** 3
-DESKTOP = ["xfce4", "xfce4-terminal", "xorg", "lightdm", "lightdm-gtk-greeter", "dbus-x11", "at-spi2-core", "xdotool"]
+# Dem Kernel der Cloud-Images fehlen die Grafiktreiber, erst linux-image-generic bringt sie mit.
+DESKTOP = ["linux-image-generic", "xfce4", "xfce4-terminal", "xorg", "lightdm", "lightdm-gtk-greeter", "dbus-x11", "at-spi2-core", "xdotool"]
 PRIVAT = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 PRIVAT6 = "fc00::/7,fe80::/10"
 
@@ -657,6 +658,11 @@ class Umgebung:
         _, e = self.entry(vmid)
         clone = self.start(vmid, name="probe", snapshot=False, progress=progress)["vmid"]
         try:
+            if e.get("desktop") and e["os"] == "linux":
+                progress("Desktop wird geprüft")
+                if self.ssh(clone).run(f"for i in $(seq 90); do pgrep -u {USER} xfce4-session && exit 0; sleep 2; done; exit 1",
+                                       timeout=240).rc:
+                    raise Fehler("Der Desktop ist im Probelauf nicht gestartet. Die Vorlage bleibt im Aufbau.")
             with self.console(clone) as c:
                 c.screenshot()
         finally:

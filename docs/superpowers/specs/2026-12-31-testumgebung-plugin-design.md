@@ -250,6 +250,7 @@ Bibliotheken, Dateiformate, Namen der MCP-Werkzeuge, genaue Texte, Bildgröße u
 - **Abschottung:** Die Firewall-Regeln stehen auf der Vorlage, Klone übernehmen sie. Der Account im Test-Pool braucht dafür kein Netzwerkrecht. Voraussetzung ist die eingeschaltete Firewall des Rechenzentrums.
 - **Test-Pool:** Er enthält zusätzlich das Recht `VM.Config.Options`, weil Klone den Löschschutz der Vorlage übernehmen und das Plugin ihn dort wieder entfernen muss.
 - **Zurücksetzen ohne Start-Snapshot** löscht nicht von selbst. Claude muss dafür das Lösch-Werkzeug nutzen, das immer nachfragt; das Panel fragt im eigenen Dialog.
+- **Linux-Desktop** installiert `linux-image-generic`, weil dem Kernel der Cloud-Images die Grafiktreiber fehlen. Der Probelauf prüft, ob der Desktop wirklich startet.
 - **Sperren:** Panel und MCP-Server können nicht gleichzeitig an derselben Maschine arbeiten.
 - **Proxmox 8:** Der Administrator legt mit einem Skript eine Rohfassung an, der Rest läuft automatisch.
 - Einzelne Löschaufträge laufen ohne zusätzlichen Hook, die Markierung `requiresUserInteraction` ist die Sicherung.

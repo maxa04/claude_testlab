@@ -150,10 +150,11 @@ Claude Code läuft mit deinen Benutzerrechten. Das Plugin gibt das Passwort nie 
 |---|---|
 | Setup, Rechte, Verbindungstest | an einem echten Proxmox VE 9.3 |
 | Vorlagen, Klone, Zurücksetzen, Löschregeln, Aufräumen | an einem echten Proxmox VE 9.3 |
+| Abschottung vom privaten Netz | Regeln an Proxmox VE 9.3 gesetzt, ihre Wirkung noch nicht gemessen |
 | Bildschirm, Maus und Tastatur | Bild an Proxmox VE 9.3, Eingaben an einer echten QEMU-VM |
-| Einrichtung von Ubuntu mit Desktop | in einer echten Ubuntu-VM, außerhalb von Proxmox |
+| Einrichtung von Ubuntu mit Desktop, Programm öffnen | in einer echten Ubuntu-VM, außerhalb von Proxmox |
 | Buildserver, Android-SDK und App-Build | auf einem echten Ubuntu |
-| Webpanel | im Browser mit Beispieldaten |
+| Webpanel | Bedienung im Browser mit Beispieldaten, Messwerte an Proxmox VE 9.3 |
 | **Windows-Vorlagen** | nur nachgebildet, noch keine echte Installation |
 | **Android-Emulator** | nur nachgebildet, dafür ist Hardware mit KVM nötig |
 | **Proxmox VE 8** | nur nachgebildet |
