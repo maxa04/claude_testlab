@@ -1,6 +1,6 @@
 # Konzept: Claude-Code-Plugin „testumgebung“
 
-Stand: 2026-12-31 · Status: freigegeben, Umsetzung begonnen (Setup)
+Stand: 2026-12-31 · Status: umgesetzt in Version 1.0.0, Abweichungen in Abschnitt 17
 
 Kennzeichnung: **[Nutzer]** = so gewünscht, **[Vorschlag]** = Festlegung des Autors, kann geändert werden.
 
@@ -242,3 +242,14 @@ Account oder Token: Die Proxmox-Anleitung schließt API-Tokens für Konsolen aus
 ## 16. Dem Entwickler überlassen
 
 Bibliotheken, Dateiformate, Namen der MCP-Werkzeuge, genaue Texte, Bildgröße und Wartezeiten.
+
+## 17. Abweichungen in der Umsetzung
+
+- Der MCP-Server nutzt nur die Python-Standardbibliothek und startet mit `python3`, nicht mit `uv`.
+- **Erster Start von Linux-VMs:** Statt einer festen Adresse installiert ein kleines Start-ISO den Guest Agent über Cloud-Init. Die Abfrage einer Adresse im Setup entfällt.
+- **Abschottung:** Die Firewall-Regeln stehen auf der Vorlage, Klone übernehmen sie. Der Account im Test-Pool braucht dafür kein Netzwerkrecht. Voraussetzung ist die eingeschaltete Firewall des Rechenzentrums.
+- **Test-Pool:** Er enthält zusätzlich das Recht `VM.Config.Options`, weil Klone den Löschschutz der Vorlage übernehmen und das Plugin ihn dort wieder entfernen muss.
+- **Zurücksetzen ohne Start-Snapshot** löscht nicht von selbst. Claude muss dafür das Lösch-Werkzeug nutzen, das immer nachfragt; das Panel fragt im eigenen Dialog.
+- **Sperren:** Panel und MCP-Server können nicht gleichzeitig an derselben Maschine arbeiten.
+- **Proxmox 8:** Der Administrator legt mit einem Skript eine Rohfassung an, der Rest läuft automatisch.
+- Einzelne Löschaufträge laufen ohne zusätzlichen Hook, die Markierung `requiresUserInteraction` ist die Sicherung.

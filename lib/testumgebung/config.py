@@ -15,8 +15,10 @@ class Fehler(Exception):
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9._-]{0,62}")
 USER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,58}@pve")
 HOST = re.compile(r"[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|[0-9A-Fa-f:]*:[0-9A-Fa-f:.]+")
-TYPES = {"proxmox": bool, "node_audit": bool}
-DEFAULTS = {"proxmox": False, "port": 8006, "user": "claude-test@pve", "node_audit": False}
+LIMITS = {"max_vms": (1, 20), "ttl_hours": (1, 24 * 90)}
+TYPES = {"proxmox": bool, "node_audit": bool, "isolate": bool, "max_vms": int, "ttl_hours": int}
+DEFAULTS = {"proxmox": False, "port": 8006, "user": "claude-test@pve", "node_audit": False,
+            "isolate": False, "max_vms": 3, "ttl_hours": 24}
 REQUIRED = ("host", "user", "disk_storage", "image_storage", "bridge")
 
 
@@ -37,7 +39,7 @@ def validate(key, value):
     if key == "host":
         host, port = parse_host(value)
         return {"host": host, "port": port}
-    if key in ("proxmox", "node_audit"):
+    if key in ("proxmox", "node_audit", "isolate"):
         if value.lower() not in ("ja", "nein"):
             raise Fehler(f"{key}: bitte ja oder nein angeben")
         return {key: value.lower() == "ja"}
@@ -49,6 +51,11 @@ def validate(key, value):
         if not NAME.fullmatch(value):
             raise Fehler(f"{key}: {value!r} enthält unerlaubte Zeichen")
         return {key: value}
+    if key in LIMITS:
+        low, high = LIMITS[key]
+        if not value.isdigit() or not low <= int(value) <= high:
+            raise Fehler(f"{key}: bitte eine Zahl von {low} bis {high} angeben")
+        return {key: int(value)}
     if key == "fingerprint":
         if not value:
             return {key: None}  # Zertifikat ist inzwischen allgemein vertrauenswürdig
@@ -92,9 +99,9 @@ def _read(path):
         for key, value in data.items():
             if key == "fingerprint" and value is None:
                 continue
-            if not isinstance(value, TYPES.get(key, str)):
+            if type(value) is not TYPES.get(key, str):
                 raise Fehler(f"{key}: falscher Typ")
-            out.update(validate(key, ("nein", "ja")[value] if isinstance(value, bool) else value))
+            out.update(validate(key, ("nein", "ja")[value] if isinstance(value, bool) else str(value)))
         if type(port) is not int or not 0 < port < 65536:
             raise Fehler("port: ungültig")
         return {**out, "port": port}
@@ -112,8 +119,13 @@ def _write(path, data):
 
 def load(project):
     """Laufendes Setup vor Projekt vor Nutzer. Gibt (Einstellungen, Herkunft) zurück."""
-    for path, origin in ((_draft(project), "Entwurf"), (_saved(project), "Projekt"),
-                         (user_dir() / "config.json", "Nutzer")):
+    data = _read(_draft(project))
+    return ({**DEFAULTS, **data}, "Entwurf") if data is not None else load_saved(project)
+
+
+def load_saved(project):
+    """Wie load, aber ohne ein unterbrochenes Setup."""
+    for path, origin in ((_saved(project), "Projekt"), (user_dir() / "config.json", "Nutzer")):
         data = _read(path)
         if data is not None:
             return {**DEFAULTS, **data}, origin

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 
-from . import config, proxmox, rights, secret
+from . import config, core, proxmox, rights, secret
 from .config import Fehler
 
 
@@ -33,6 +33,11 @@ def doctor():
     else:
         print("FEHLT  secret-tool, empfohlen: sudo apt install libsecret-tools\n"
               "       Ohne bleibt das Passwort nur bis zur Abmeldung gespeichert.")
+    for name, package, why in (("ssh", "openssh-client", "nötig für alle Maschinen"),
+                               ("xorriso", "xorriso", "nötig zum Erstellen von Vorlagen")):
+        found = bool(shutil.which(name))
+        ok = ok and found
+        print(f"OK     {name}" if found else f"FEHLT  {name}, {why}: sudo apt install {package}")
     return 0 if ok else 1
 
 
@@ -118,9 +123,17 @@ def check(cfg):
     return 1 if errors else 0
 
 
-def script(cfg, kind, copy):
-    text = rights.INFO_SCRIPT if kind == "info" else (
-        rights.create_script if kind == "create" else rights.revoke_script)(_ready(cfg))
+def script(cfg, kind, copy, vmid=None, ubuntu="24.04"):
+    if kind == "info":
+        text = rights.INFO_SCRIPT
+    elif kind == "template":
+        if not vmid:
+            raise Fehler("Bitte --vm NUMMER angeben.")
+        text = rights.share_template_script(_ready(cfg), vmid)
+    elif kind == "image":
+        text = rights.image_script(_ready(cfg), core.UBUNTU[ubuntu])
+    else:
+        text = (rights.create_script if kind == "create" else rights.revoke_script)(_ready(cfg))
     if not copy:
         print(text, end="")
         return 0
@@ -154,15 +167,27 @@ def main(argv=None):
     sub.add_parser("show", help="aktuelle Einstellungen anzeigen")
     sub.add_parser("discard", help="unterbrochenes Setup verwerfen")
     a = sub.add_parser("script", help="Befehle für die Proxmox-Shell")
-    a.add_argument("kind", choices=("info", "create", "revoke"))
+    a.add_argument("kind", choices=("info", "create", "revoke", "image", "template"))
     a.add_argument("--copy", action="store_true", help="in Datei und Zwischenablage statt ausgeben")
+    a.add_argument("--vm", type=int, help="nur template: Nummer der eigenen Vorlage")
+    a.add_argument("--ubuntu", choices=core.UBUNTU, default="24.04", help="nur image")
     sub.add_parser("password", help="Passwort verdeckt eingeben, nur im eigenen Terminal")
     sub.add_parser("check", help="Verbindung und Rechte prüfen")
     a = sub.add_parser("save", help="geprüfte Einstellungen übernehmen")
     a.add_argument("--scope", choices=("user", "project"), required=True)
     sub.add_parser("forget", help="Passwort und Einstellungen dieses Accounts löschen")
+    sub.add_parser("mcp", help="Werkzeuge für Claude Code bereitstellen (startet Claude Code selbst)")
+    a = sub.add_parser("panel", help="Webpanel im Browser öffnen")
+    a.add_argument("--detach", action="store_true", help="im Hintergrund weiterlaufen")
     args = p.parse_args(argv)
     try:
+        if args.cmd == "mcp":
+            from . import mcp
+            return mcp.serve(args.project)
+        if args.cmd == "panel":
+            from . import panel
+            panel.detach(args.project) if args.detach else panel.serve(args.project)
+            return 0
         if args.cmd == "doctor":
             return doctor()
         if args.cmd == "probe":
@@ -183,7 +208,7 @@ def main(argv=None):
         if args.cmd == "show":
             print(json.dumps({**cfg, "herkunft": origin}, indent=2, ensure_ascii=False))
         elif args.cmd == "script":
-            return script(cfg, args.kind, args.copy)
+            return script(cfg, args.kind, args.copy, args.vm, args.ubuntu)
         elif args.cmd == "password":
             return password(_ready(cfg))
         elif args.cmd == "check":

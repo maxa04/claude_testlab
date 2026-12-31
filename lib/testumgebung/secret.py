@@ -66,3 +66,11 @@ def forget(cfg):
     if shutil.which("secret-tool") and not os.environ.get("TESTUMGEBUNG_KEIN_SCHLUESSELBUND"):
         if not _tool(["clear", *_attrs(cfg)])[1]:
             raise Fehler("Schlüsselbund nicht erreichbar oder gesperrt. Bitte entsperren und erneut versuchen.")
+
+
+def where(cfg):
+    """Sagt, wo das Passwort liegt, ohne es auszugeben."""
+    path = _file(cfg)
+    if path and path.exists():
+        return "Arbeitsspeicher, nur bis zur Abmeldung"
+    return "Schlüsselbund" if _tool(["lookup", *_attrs(cfg)])[0] else None

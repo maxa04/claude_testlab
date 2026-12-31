@@ -45,7 +45,7 @@ Fragen: **„Darf Claude auf deinen Proxmox-Server zugreifen?“** Vorher in zwe
 
 - **Ja, einrichten:** `TU set proxmox=ja`, weiter mit Schritt 3.
 - **Erst mehr erfahren:** erklären, was der Account darf (Test-VMs erstellen, starten, bedienen, löschen; im gewählten Speicher Platz belegen und Images ablegen; das gewählte Netzwerk benutzen) und was nicht (andere VMs, Benutzer, Rechte, Einstellungen des Servers). Ehrlich dazusagen: Die Speicherrechte gelten für den ganzen gewählten Speicher, ein eigener Testspeicher ist deshalb sicherer. Dann erneut fragen.
-- **Nein:** `TU set proxmox=nein`. Erklären, dass Test-VMs und UI-Tests dann nicht möglich sind und der Zugriff später mit `/testumgebung:setup` nachgeholt werden kann. Weiter mit Schritt 7.
+- **Nein:** `TU set proxmox=nein`. Erklären, dass Test-VMs und UI-Tests dann nicht möglich sind, ein vorhandener Ubuntu-Rechner als Buildserver aber schon, und der Zugriff später mit `/testumgebung:setup` nachgeholt werden kann. Weiter mit Schritt 7.
 
 ## Schritt 3: Server finden
 
@@ -55,7 +55,7 @@ Fragen: **„Darf Claude auf deinen Proxmox-Server zugreifen?“** Vorher in zwe
    - `passt: true` und `trusted: false`: `TU set host=ADRESSE fingerprint=WERT node=NODE`.
    - `trusted: true`: `TU set host=ADRESSE fingerprint= node=NODE` (leerer Wert, damit eine Erneuerung des Zertifikats nichts blockiert).
    - `passt: false` und `trusted: false`: nicht weitermachen. Unter dieser Adresse antwortet ein anderes Zertifikat. Mögliche Gründe nennen: falsche Adresse, anderer Server im Cluster, vorgeschalteter Proxy.
-4. Version unter 8: abbrechen und erklären. Version 8: sagen, dass Linux-VMs später erst ab 9.0 ganz ohne Administrator erstellt werden können.
+4. Version unter 8: abbrechen und erklären. Version 8: sagen, dass für die erste Linux-Vorlage einmal ein Skript als Administrator nötig ist; ab 9.0 entfällt das.
 
 Kann der Nutzer die Shell nicht öffnen, die Angaben einzeln erfragen und den Fingerabdruck in Proxmox unter **System → Zertifikate** vergleichen lassen.
 
@@ -67,7 +67,10 @@ Aus der Ausgabe von Schritt 3 zur Auswahl anbieten, mit freiem Platz (`pvesm sta
 3. Netzwerk, oft `vmbr0`. Ein getrenntes Testnetz ist sicherer.
 4. Darf der Account die Auslastung des ganzen Servers lesen? Hilft später bei Größenempfehlungen und Webpanel, zeigt aber auch Einstellungen des Servers. Lesen ja, ändern nein.
 
-`TU set disk_storage=… image_storage=… bridge=… node_audit=ja|nein`
+5. Obergrenzen, Vorgabe übernehmen oder ändern: höchstens 3 laufende Testmaschinen (`max_vms`), Ablaufzeit 24 Stunden (`ttl_hours`). Abgelaufene werden nur gemeldet, nie automatisch gelöscht.
+6. Ohne getrenntes Testnetz: Abschottung anbieten (`isolate=ja`). Neue Linux-Vorlagen sperren dann den Weg ins lokale Netz, Internet und SSH bleiben. Sie wirkt nur, wenn in Proxmox die Firewall des Rechenzentrums eingeschaltet ist.
+
+`TU set disk_storage=… image_storage=… bridge=… node_audit=ja|nein max_vms=3 ttl_hours=24 isolate=ja|nein`
 
 ## Schritt 5: Account in Proxmox anlegen
 
@@ -99,9 +102,13 @@ Dazusagen: Die Eingabe bleibt unsichtbar, das Passwort wird sofort geprüft und 
 
 Fragen: **Alle meine Projekte** oder **Nur dieses Projekt**. Eine Zusammenfassung zeigen (Adresse, Account, Speicher, Bridge, Geltungsbereich; bei „Nein“ in Schritt 2 nur dies) und Zustimmung holen. Dann `TU save --scope user` oder `TU save --scope project`. Das Programm testet vorher noch einmal. `user` ersetzt eine frühere Einstellung nur für dieses Projekt.
 
-Zum Schluss sagen, was eingerichtet ist und dass diese Version bisher nur das Setup enthält: Test-VMs erstellen, UI-Tests und Webpanel folgen.
+Zum Schluss sagen, was eingerichtet ist. Dann fragen, wofür die Testumgebung gedacht ist (Mehrfachauswahl), und direkt weitermachen:
+- **UI-Tests Linux oder Windows, Dienste:** erste Vorlage mit `/testumgebung:create`. Auf Proxmox 9 geht Linux vollautomatisch, auf 8 mit einem einmaligen Administrator-Skript.
+- **Kompilieren, Android:** Buildserver mit `/testumgebung:android`. Das geht auch ohne Proxmox mit einem vorhandenen Ubuntu-Rechner.
 
 ## Zugriff entziehen
+
+Vorher mit dem Werkzeug `status` vorhandene Testmaschinen nennen: Danach kann nur noch der Administrator sie löschen.
 
 1. `TU script revoke --copy` übergeben. Der Account und seine Rechte verschwinden, Pools und VMs bleiben. Erfolgreich bei „Fertig: Der Zugriff ist entzogen.“
 2. Nach der Rückmeldung bestätigen lassen und `TU forget` ausführen. Es löscht das gespeicherte Passwort und alle Einstellungen dieses Accounts, auch die anderer Projekte.

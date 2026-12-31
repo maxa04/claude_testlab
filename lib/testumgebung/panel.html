@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="csrf" content="__CSRF__">
+<title>Testumgebung</title>
+<link rel="icon" href="data:,">
+<style nonce="__NONCE__">
+:root{
+  --ground:#eef3f4; --surface:#ffffff; --sunk:#f4f8f9; --ink:#10242b; --muted:#4c626b; --line:#d3dfe3; --strong:#9fb4bb;
+  --accent:#14708a; --on-accent:#ffffff; --tint:#dcf0f5; --head:#0f3038; --on-head:#eaf6f9; --head-muted:#a9c9d2; --head-accent:#6dd5ed;
+  --ok:#1f7a4d; --warn:#8a5a00; --warn-bg:#fff2d6; --bad:#b3261e; --bad-bg:#fde8e6;
+  --s1:#1d87a6; --s2:#c4622d; --cell:#dbe6e9; --fill:#1d87a6; --full:#c4622d;
+  --mono:ui-monospace,"Ubuntu Sans Mono","Ubuntu Mono","DejaVu Sans Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --ground:#0c1518; --surface:#152126; --sunk:#111b1f; --ink:#e3eef1; --muted:#9db2ba; --line:#263940; --strong:#48626b;
+  --accent:#5cc4de; --on-accent:#06181e; --tint:#163843; --head:#0a2229; --on-head:#eaf6f9; --head-muted:#9fc0ca; --head-accent:#6dd5ed;
+  --ok:#6fd39c; --warn:#f0c064; --warn-bg:#33290f; --bad:#ff9c92; --bad-bg:#3b1d1b;
+  --s1:#2f9fc0; --s2:#d0743c; --cell:#243439; --fill:#2f9fc0; --full:#d0743c;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Ubuntu","Segoe UI",sans-serif}
+h1,h2,h3{margin:0;line-height:1.25;text-wrap:balance}
+h1{font-size:17px}
+h2{font-size:17px}
+h3{font-size:15px}
+p{margin:0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.92em}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--head-accent);outline-offset:2px}
+main :focus-visible,dialog :focus-visible{outline-color:var(--accent)}
+
+header{background:var(--head);color:var(--on-head)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.top{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:10px;flex-wrap:wrap}
+.top h1{margin-right:auto;display:flex;align-items:center;gap:10px}
+.top svg{width:22px;height:22px;fill:var(--head-accent)}
+.conn{display:flex;align-items:center;gap:8px;color:var(--head-muted);font-size:13px;overflow-wrap:anywhere}
+header button{background:transparent;color:var(--on-head);border-color:#ffffff40}
+header button:hover{background:#ffffff1a}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding-top:3px}
+nav a{color:var(--head-muted);text-decoration:none;padding:8px 14px 9px;white-space:nowrap;font-weight:600;font-size:14px}
+nav a:hover{color:var(--on-head);background:#ffffff14}
+nav a[aria-current]{background:var(--ground);color:var(--ink)}
+nav a:focus-visible{outline-offset:-3px}
+main.wrap{padding-top:20px;padding-bottom:64px}
+
+.dot{width:9px;height:9px;flex:none;background:var(--strong);display:inline-block}
+.dot.on{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+header .dot.on{background:#6fd39c} header .dot.bad{background:#ff9c92}
+
+.stack{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:3px;min-width:0}
+.panel>.hd{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:14px 18px 0}
+.panel>.hd .sub{color:var(--muted);font-size:13px;margin-right:auto}
+.panel>.hd h2{margin-right:4px}
+.panel>.bd{padding:12px 18px 18px;min-width:0}
+.cols{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+button,.btn{font:inherit;font-size:14px;font-weight:600;line-height:1.3;padding:6px 12px;min-height:34px;border-radius:3px;border:1px solid var(--strong);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{background:var(--tint)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.5;cursor:default;transform:none}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.primary:hover{filter:brightness(1.12)}
+button.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent)}
+button.danger:hover{background:var(--bad-bg)}
+button.danger.solid{background:var(--bad);border-color:var(--bad);color:var(--surface)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+details.more{position:relative}
+details.more>summary{list-style:none;cursor:pointer;font-size:14px;font-weight:600;padding:6px 12px;min-height:34px;border:1px solid var(--line);border-radius:3px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary:hover{background:var(--tint)}
+details.more>div{position:absolute;right:0;top:calc(100% + 4px);z-index:5;background:var(--surface);border:1px solid var(--strong);border-radius:3px;padding:6px;display:grid;gap:4px;min-width:210px;box-shadow:0 8px 22px #0000002e}
+details.more>div button{text-align:left;border-color:transparent}
+
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--strong);border-radius:3px;padding:6px 9px;min-height:36px;width:100%;max-width:100%}
+input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;margin:2px 0 0;accent-color:var(--accent)}
+label{display:grid;gap:4px;font-size:13px;font-weight:600;align-content:start;min-width:0}
+label.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px}
+.form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:start}
+.form .full{grid-column:1/-1}
+.form .end{align-self:end}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:0 12px 6px 0;border-bottom:1px solid var(--strong)}
+td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}
+tr:last-child>td{border-bottom:0}
+td:last-child,th:last-child{padding-right:0}
+td .name{font-weight:700}
+.mono.muted{white-space:nowrap}
+td .state{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:2px;background:var(--tint);white-space:nowrap}
+.tag.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.tag.bad{color:var(--bad);background:var(--bad-bg)}
+.tag.warn{color:var(--warn);background:var(--warn-bg)}
+
+.meters{display:grid;gap:14px}
+.meter-row{display:grid;gap:5px}
+.meter-row .l{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.meter-row .l b{font-weight:600}
+.blocks{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;height:14px}
+.blocks i{background:var(--cell)}
+.blocks i.f{background:var(--fill)}
+.blocks.high i.f{background:var(--full)}
+
+.notes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#alerts .note{display:flex;gap:12px;flex-wrap:wrap;align-items:start;justify-content:space-between;margin-bottom:10px}
+#alerts .note p{flex:1;min-width:200px}
+#alerts .cmd{flex-basis:100%;order:3}
+#h-target{width:auto}
+.note{background:var(--warn-bg);border-left:4px solid var(--warn);padding:9px 14px;overflow-wrap:anywhere}
+.note.bad{background:var(--bad-bg);border-color:var(--bad)}
+.note.ok{background:color-mix(in srgb,var(--ok) 12%,var(--surface));border-color:var(--ok)}
+.note.info{background:var(--tint);border-color:var(--accent)}
+.notes:empty,.stack>div:empty{display:none}
+.empty{padding:18px 0;display:grid;gap:10px;justify-items:start;max-width:62ch}
+
+.cmd{display:flex;gap:8px;align-items:stretch;min-width:0;width:100%}
+.cmd code{flex:1;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:3px;padding:7px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd button{align-self:start}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 18px;margin:0}
+dt{color:var(--muted)} dd{margin:0;overflow-wrap:anywhere}
+
+.job{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:3px;padding:10px 14px;margin-bottom:10px}
+.job>.dot{margin-top:7px;background:var(--accent)}
+.job>.dot.on{background:var(--ok)} .job>.dot.bad{background:var(--bad)}
+.job.fertig{border-left-color:var(--ok)} .job.fehler{border-left-color:var(--bad)}
+.job .msg{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
+.job ul{margin:4px 0 0;padding-left:18px}
+.servers{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+.servers>.group{margin:0}
+.servers .acts{margin-top:12px}
+.busy{display:flex;gap:2px;margin-top:6px}
+.busy i{width:7px;height:7px;background:var(--accent);animation:blink 1s steps(1) infinite}
+.busy i:nth-child(2){animation-delay:.33s}.busy i:nth-child(3){animation-delay:.66s}
+@keyframes blink{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.busy i{animation:none}button:active{transform:none}}
+
+.chart{position:relative;min-width:0}
+.chart svg{display:block;width:100%;height:190px;overflow:visible;touch-action:pan-y}
+.chart text{fill:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .l1,.chart .l2{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .l1{stroke:var(--s1)} .chart .l2{stroke:var(--s2)}
+.chart .cross{stroke:var(--strong)}
+.legend{display:flex;gap:16px;font-size:13px;margin-bottom:8px;flex-wrap:wrap}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:14px;height:3px;display:inline-block}
+.k1{background:var(--s1)} .k2{background:var(--s2)}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--strong);border-radius:3px;padding:5px 9px;font-size:13px;white-space:nowrap;box-shadow:0 4px 14px #0000002b}
+.values{margin-top:8px;font-size:13px}
+.values summary{cursor:pointer;color:var(--muted)}
+.values .scroll{max-height:180px;overflow:auto;margin-top:6px}
+.values td{padding:3px 10px 3px 0}
+
+dialog{border:1px solid var(--strong);border-radius:4px;background:var(--surface);color:var(--ink);padding:0;width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 32px);box-shadow:0 18px 50px #00000059}
+dialog::backdrop{background:#04141a99}
+dialog .in{padding:20px;display:grid;gap:12px}
+dialog ul{margin:0;padding-left:18px;max-height:40vh;overflow:auto;overflow-wrap:anywhere}
+dialog .acts{justify-content:flex-end;margin-top:6px}
+dialog.picture{width:min(1200px,calc(100vw - 32px))}
+dialog.picture img{display:block;width:100%;height:auto}
+
+.group{margin-top:14px}
+.group:first-child{margin-top:0}
+.group h3{margin-bottom:4px}
+.pick{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start;font-weight:400;font-size:14px;cursor:pointer}
+.pick b{font-weight:700;overflow-wrap:anywhere}
+.pick>span{display:flex;flex-wrap:wrap;gap:2px 14px;flex:1;min-width:0}
+.pick .cmdline{flex-basis:100%;overflow-wrap:anywhere}
+.pick .meta{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--strong);padding:12px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+.reports{display:grid;gap:20px;grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:start}
+.rlist{list-style:none;margin:0;padding:6px;display:grid;gap:2px}
+.rlist button{width:100%;text-align:left;border-color:transparent;font-weight:400;display:grid;gap:2px}
+.rlist button b{overflow-wrap:anywhere}
+.rlist button[aria-current]{background:var(--tint);border-color:var(--accent)}
+.step{display:grid;gap:6px 18px;grid-template-columns:minmax(0,1fr) minmax(0,280px);padding:14px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.step p{overflow-wrap:anywhere;white-space:pre-wrap}
+.step h3 .tag{margin-right:8px}
+.shot{padding:0;border:1px solid var(--line);background:var(--sunk);align-self:start;min-height:60px;cursor:zoom-in}
+.shot img{display:block;width:100%;height:auto}
+
+@media (max-width:860px){
+  .reports{grid-template-columns:minmax(0,1fr)}
+  .rlist{max-height:260px;overflow:auto}
+  .step{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:860px){
+  table.stackable thead{display:none}
+  table.stackable,table.stackable tbody,table.stackable tr,table.stackable td{display:block;width:100%}
+  table.stackable tr{padding:12px 0;border-bottom:1px solid var(--line)}
+  table.stackable tr:last-child{border-bottom:0}
+  table.stackable td{border:0;padding:2px 0;display:flex;gap:10px;justify-content:space-between;align-items:baseline;text-align:right}
+  table.stackable td::before{content:attr(data-label);color:var(--muted);font-size:13px;text-align:left;flex:none}
+  table.stackable td.first,table.stackable td.last{display:block;text-align:left}
+  table.stackable td.first::before,table.stackable td.last::before{content:none}
+  table.stackable td.last{padding-top:8px}
+  details.more>div{right:auto;left:0}
+}
+@media (max-width:560px){
+  .wrap{padding:0 12px}
+  nav{gap:0}
+  nav a{padding:9px 3px 10px;font-size:12.5px;flex:1 0 auto;text-align:center}
+  .conn{order:3;width:100%}
+  .top{row-gap:4px}
+  .panel>.hd,.panel>.bd,.bar{padding-left:14px;padding-right:14px}
+  button,details.more>summary{min-height:40px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M1 1h6v6H1zM8 1h6v6H8zM15 1h6v6h-6zM8 8h6v6H8zM8 15h6v6H8z"/></svg>Testumgebung</h1>
+      <div class="conn" role="status"><span class="dot" id="conndot"></span><span id="conn">wird geladen</span></div>
+      <button type="button" id="quit">Panel beenden</button>
+    </div>
+    <nav aria-label="Bereiche">
+      <a href="#uebersicht">Übersicht</a><a href="#maschinen">Maschinen</a><a href="#zugaenge">Zugänge</a><a href="#aufraeumen">Aufräumen</a><a href="#berichte">Berichte</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="jobs" aria-live="polite"></div>
+  <ul class="notes" id="alerts" aria-live="polite"></ul>
+
+  <section id="page-uebersicht" class="stack" aria-label="Übersicht" hidden>
+    <ul class="notes" id="hints"></ul>
+    <div id="o-setup"></div>
+    <div class="cols" id="o-load">
+      <div class="panel" id="o-nodebox"><div class="hd"><h2>Proxmox-Server</h2><span class="sub" id="o-server"></span></div><div class="bd"><div class="meters" id="o-meters"></div></div></div>
+      <div class="panel"><div class="hd"><h2>Letzte Stunde</h2><span class="sub">in Prozent</span>
+        <select id="h-target" aria-label="Verlauf für" hidden></select></div><div class="bd" id="o-chart"></div></div>
+    </div>
+    <div class="panel" id="o-vmbox"><div class="hd"><h2>Deine Testmaschinen</h2><span class="sub" id="o-count"></span><a href="#maschinen">Verwalten</a></div><div class="bd" id="o-vms"></div></div>
+    <div class="panel" id="o-buildbox"><div class="hd"><h2>Buildserver</h2><span class="sub"></span><a href="#zugaenge">Verwalten</a></div><div class="bd servers" id="o-builds"></div></div>
+  </section>
+
+  <section id="page-maschinen" class="stack" aria-label="Maschinen" hidden>
+    <div id="m-setup"></div>
+    <div class="stack" id="m-main">
+      <div class="panel" id="m-halfbox"><div class="hd"><h2>Noch im Aufbau</h2><span class="sub">Fertig einrichten oder wieder entfernen.</span></div><div class="bd" id="m-half"></div></div>
+      <div class="panel"><div class="hd"><h2>Testmaschinen</h2><span class="sub" id="m-count"></span></div><div class="bd" id="m-list"></div></div>
+      <div class="panel" id="m-otherbox"><div class="hd"><h2>Weitere VMs in den Pools</h2><span class="sub"></span></div><div class="bd" id="m-other"></div></div>
+      <div class="panel"><div class="hd"><h2>Neue Testmaschine</h2><span class="sub">Klon einer Vorlage, mit Start-Snapshot zum Zurücksetzen.</span></div><div class="bd">
+        <div id="c-empty" class="empty"></div>
+        <form class="form" id="f-create">
+          <label>Vorlage<select id="c-template" required></select></label>
+          <label>Name (freiwillig)<input id="c-name" pattern="[a-z0-9]([a-z0-9\-]{0,30}[a-z0-9])?" placeholder="wie die Vorlage" autocomplete="off"></label>
+          <label>Frist in Stunden<input id="c-hours" type="number" min="1" max="2160"></label>
+          <button class="primary end" type="submit">Testmaschine erstellen</button>
+        </form>
+      </div></div>
+      <div class="panel"><div class="hd"><h2>Neue Linux-Vorlage</h2><span class="sub">Ubuntu, wird automatisch eingerichtet. Dauert einige Minuten.</span></div><div class="bd">
+        <form class="form" id="f-template">
+          <label>Name<input id="t-name" required pattern="[a-z0-9]([a-z0-9\-]{0,30}[a-z0-9])?" placeholder="z. B. ubuntu-ui" autocomplete="off"></label>
+          <label>Wofür?<select id="t-zweck"></select></label>
+          <label>Ubuntu<select id="t-release"><option>24.04</option><option>26.04</option></select></label>
+          <p class="full note info" id="t-rec">Die Empfehlung wird geladen.</p>
+          <label>CPU-Kerne<input id="t-cores" type="number" min="1" max="128" required></label>
+          <label>RAM in GB<input id="t-ram" type="number" min="1" max="1024" required></label>
+          <label>Festplatte in GB<input id="t-disk" type="number" min="1" max="8192" required></label>
+          <label class="full">Zusätzliche Pakete (freiwillig, mit Leerzeichen getrennt)<input id="t-packages" autocomplete="off" placeholder="z. B. firefox git"></label>
+          <label class="full">VM-Nummer der Rohfassung (nur bei Proxmox 8 nötig)<input id="t-base" type="number" min="100"></label>
+          <div class="full acts"><button class="primary" type="submit">Vorlage erstellen</button><span class="small muted">Windows-Vorlagen erstellst du mit <code>/testumgebung:create</code>.</span></div>
+        </form>
+      </div></div>
+    </div>
+  </section>
+
+  <section id="page-zugaenge" class="stack" aria-label="Zugänge" hidden>
+    <div id="z-setup"></div>
+    <div class="stack" id="z-main">
+      <div class="cols">
+        <div class="panel"><div class="hd"><h2>Proxmox-Server</h2><span class="sub"></span><button type="button" id="z-test">Verbindung testen</button></div><div class="bd stack">
+          <dl id="z-server"></dl>
+          <p class="small muted">Adresse, Speicher, Netzwerk und Account änderst du mit <code>/testumgebung:setup</code>. Das Passwort gibst du nur im eigenen Terminal ein:</p>
+          <div id="z-pwcmd"></div>
+        </div></div>
+        <div class="panel"><div class="hd"><h2>Obergrenzen</h2></div><div class="bd">
+          <form class="form" id="f-limits">
+            <label>Testmaschinen gleichzeitig<input id="l-max" type="number" min="1" max="20" required></label>
+            <label>Frist in Stunden<input id="l-ttl" type="number" min="1" max="2160" required></label>
+            <div class="full"><button class="primary" type="submit">Speichern</button></div>
+            <p class="full small muted">Die Grenze prüft nur das Plugin, nicht Proxmox. Nach Ablauf der Frist wird nichts automatisch gelöscht.</p>
+          </form>
+        </div></div>
+      </div>
+      <div class="panel"><div class="hd"><h2>Vorlagen</h2><span class="sub">Aus ihnen entstehen Testmaschinen.</span></div><div class="bd" id="z-templates"></div></div>
+      <div class="panel" id="z-adoptbox"><div class="hd"><h2>Gefundene Maschinen</h2><span class="sub">Sie tragen das Kennzeichen des Plugins, stehen aber nicht in der Liste.</span></div><div class="bd" id="z-adopt"></div></div>
+      <div class="panel"><div class="hd"><h2>Eigene Vorlage eintragen</h2><span class="sub">Das Plugin darf sie nur ansehen und klonen.</span></div><div class="bd">
+        <form class="form" id="f-register">
+          <label>VM-Nummer<input id="r-vmid" type="number" min="100" required></label>
+          <label>Betriebssystem<select id="r-os"><option value="linux">Linux</option><option value="windows">Windows</option></select></label>
+          <label>Benutzer in der VM<input id="r-user" required pattern="[A-Za-z_][A-Za-z0-9_.\-]{0,31}" autocomplete="off"></label>
+          <button class="end" type="submit">Eintragen</button>
+        </form>
+      </div></div>
+      <div class="panel"><div class="hd"><h2>Buildserver</h2><span class="sub">Rechner, auf denen kompiliert wird.</span></div><div class="bd stack">
+        <div id="z-builds" class="servers"></div>
+        <form class="form" id="f-scan">
+          <h3 class="full">Vorhandenen Ubuntu-Rechner eintragen</h3>
+          <label>Name<input id="b-name" required pattern="[a-z0-9]([a-z0-9\-]{0,30}[a-z0-9])?" autocomplete="off" placeholder="z. B. build-pc"></label>
+          <label>Adresse<input id="b-host" required autocomplete="off" placeholder="z. B. 192.168.1.40"></label>
+          <label>SSH-Port<input id="b-port" type="number" min="1" max="65535" value="22" required></label>
+          <label>Benutzer<input id="b-user" required autocomplete="off"></label>
+          <div class="full"><button type="submit">Fingerabdruck lesen</button></div>
+        </form>
+        <div id="b-confirm"></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section id="page-aufraeumen" class="stack" aria-label="Aufräumen" hidden>
+    <div class="panel">
+      <div class="hd"><h2>Aufräumen</h2><span class="sub">Gelöscht wird nur, was du auswählst und bestätigst.</span><button type="button" id="a-reload">Liste neu laden</button></div>
+      <div class="bd">
+        <label class="check"><input type="checkbox" id="a-general">Auch Allgemeines auf Buildservern zeigen (ungenutzte Docker-Images, apt-Cache, alte Systemlogs; braucht sudo)</label>
+        <div id="a-list" class="group"></div>
+      </div>
+      <div class="bar" id="a-bar"><span id="a-count" role="status"></span><button type="button" class="danger solid" id="a-go" disabled>Auswahl löschen</button></div>
+    </div>
+    <div class="panel" id="a-adminbox"><div class="hd"><h2>Nur mit Administrator-Rechten</h2><span class="sub">Hochgeladene Images darf der Plugin-Account nicht löschen. Führe den Befehl bei Bedarf in der Proxmox-Shell aus.</span></div><div class="bd" id="a-admin"></div></div>
+  </section>
+
+  <section id="page-berichte" aria-label="Berichte" hidden>
+    <div id="r-empty"></div>
+    <div class="reports" id="r-main">
+      <div class="panel"><ul class="rlist" id="r-list"></ul></div>
+      <div class="panel" id="r-detail"></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="confirm" aria-labelledby="cf-title">
+  <form method="dialog" class="in">
+    <h2 id="cf-title"></h2>
+    <div id="cf-body" class="stack"></div>
+    <div class="acts"><button value="no" autofocus>Abbrechen</button><button value="yes" id="cf-ok"></button></div>
+  </form>
+</dialog>
+<dialog id="picture" class="picture" aria-label="Screenshot">
+  <form method="dialog" class="in"><img id="pic" alt=""><div class="acts"><button autofocus>Schließen</button></div></form>
+</dialog>
+
+<script nonce="__NONCE__">
+"use strict";
+const $ = id => document.getElementById(id);
+const CSRF = document.querySelector('meta[name=csrf]').content;
+const PAGES = ["uebersicht", "maschinen", "zugaenge", "aufraeumen", "berichte"];
+let S = null, jobs = [], builds = {}, adoptable = [], cleanup = null, reports = null, openReport = "", history_ = [], dead = false;
+const seen = new Set(), dismissed = new Set(), painted = new WeakMap();
+
+/* ---------- Grundbausteine: Fremde Texte werden nur als Textknoten eingesetzt ---------- */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...kids.flat(9).filter(x => x !== null && x !== undefined && x !== false && x !== ""));
+  return el;
+}
+function paint(el, data, make) {
+  const key = JSON.stringify(data);
+  if (painted.get(el) === key) return;
+  painted.set(el, key);
+  const focus = el.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  const open = [...el.querySelectorAll("details[open]")].map(d => d.dataset.key);
+  el.replaceChildren(...[make()].flat(9).filter(Boolean));
+  for (const d of el.querySelectorAll("details")) if (open.includes(d.dataset.key)) d.open = true;
+  if (focus) el.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus();
+}
+const show = (el, on) => { el.hidden = !on; };
+const de = n => n === null || n === undefined ? "?" : Number(n).toLocaleString("de-DE", {maximumFractionDigits: 1});
+const size = gb => gb < 0.1 ? "unter 100 MB" : de(gb) + " GB";
+function span(hours) {
+  const x = Math.abs(hours);
+  if (x < 1) return Math.max(1, Math.round(x * 60)) + " Min.";
+  if (x < 48) return Math.round(x) + " Std.";
+  return Math.round(x / 24) + " Tage";
+}
+
+async function api(path, body) {
+  let r, data;
+  try {
+    r = await fetch("/api/" + path, body === undefined ? {} : {method: "POST",
+      headers: {"Content-Type": "application/json", "X-CSRF-Token": CSRF}, body: JSON.stringify(body)});
+    data = await r.json();
+  } catch (e) {
+    lost("Das Panel ist nicht mehr erreichbar. Öffne es neu mit /testumgebung:panel.");
+    throw new Error("Das Panel ist nicht erreichbar.");
+  }
+  if (r.status === 403) lost(data.fehler);
+  if (!r.ok) throw new Error(data.fehler || "Fehler");
+  return data;
+}
+function lost(text) { dead = true; alertNote("lost", text, "bad"); }
+function alertNote(id, text, kind, extra) {
+  $("al-" + id)?.remove();
+  if (!text) return;
+  const li = h("li", {class: "note " + (kind || ""), id: "al-" + id}, h("p", {}, text), extra,
+    h("button", {type: "button", onclick: () => li.remove()}, "Schließen"));
+  $("alerts").append(li);
+}
+
+/* ---------- Rückfrage ---------- */
+function ask(title, lines, ok, danger) {
+  const d = $("confirm");
+  $("cf-title").textContent = title;
+  $("cf-body").replaceChildren(...[lines].flat().map(x => typeof x === "string" ? h("p", {}, x) : x));
+  const b = $("cf-ok");
+  b.textContent = ok; b.className = danger ? "danger solid" : "primary";
+  d.returnValue = "no";
+  d.showModal();
+  return new Promise(res => d.addEventListener("close", () => res(d.returnValue === "yes"), {once: true}));
+}
+
+/* ---------- Aktionen ---------- */
+async function act(name, body, button) {
+  if (button) button.disabled = true;
+  alertNote("act", "");
+  try {
+    const r = await api(name, body);
+    if (r.job) { await loadJobs(); $("jobs").scrollIntoView({block: "nearest"}); }
+    else {
+      const more = [];
+      if (r.abhaengig?.length) more.push(" Davon abhängig: " + r.abhaengig.join(", ") + ".");
+      alertNote("act", r.meldung + more.join(""), "ok", r.admin_befehl ? command(r.admin_befehl) : null);
+      await loadState();
+      await loadPage();
+    }
+    return r;
+  } catch (e) {
+    alertNote("act", e.message, "bad");
+    $("al-act")?.scrollIntoView({block: "nearest"});
+    return null;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function command(text) {
+  const b = h("button", {type: "button", "data-key": "copy" + text, onclick: async () => {
+    try { await navigator.clipboard.writeText(text); b.textContent = "Kopiert"; }
+    catch (e) { b.textContent = "Bitte markieren"; }
+    setTimeout(() => { b.textContent = "Kopieren"; }, 2000);
+  }}, "Kopieren");
+  return h("div", {class: "cmd"}, h("code", {tabindex: "0"}, text), b);
+}
+const button = (label, key, fn, cls) => h("button", {type: "button", "data-key": key, class: cls, onclick: e => fn(e.currentTarget)}, label);
+const vm = m => ({vmid: m.vmid, name: m.name});
+const busy = m => jobs.some(j => j.status === "laeuft" && j.keys.includes("vm:" + m.vmid));
+
+async function remove(m, b) {
+  const half = m.aufbau;
+  if (await ask(`${m.name} (VM ${m.vmid}) ${half ? "entfernen" : "löschen"}?`,
+      [half ? "Die halbfertige VM wird gestoppt und endgültig gelöscht." : "Die Testmaschine wird gestoppt und mit Festplatte und allen Snapshots endgültig gelöscht. Das lässt sich nicht rückgängig machen."],
+      `VM ${m.vmid} löschen`, true)) act("delete", vm(m), b);
+}
+async function reset(m, b) {
+  if (await ask(`${m.name} (VM ${m.vmid}) zurücksetzen?`,
+      !m.snapshot ? "Die Maschine wird gelöscht und neu aus der Vorlage geklont. Alles seit dem Erstellen geht verloren."
+        : "Sie springt auf den Start-Snapshot zurück. Alles seit dem Erstellen geht verloren.", "Zurücksetzen", true)) act("reset", {...vm(m), neu: !m.snapshot}, b);
+}
+const power = (m, aktion, b) => act("power", {...vm(m), aktion}, b);
+
+/* ---------- Anzeige: gemeinsame Teile ---------- */
+function meter(label, used, total, unit, percentText) {
+  const share = total ? Math.min(1, Math.max(0, used / total)) : null;
+  const pct = share === null ? null : Math.round(share * 100);
+  const text = share === null ? "unbekannt" : percentText ? pct + " %" : `${de(used)} von ${de(total)} ${unit}`;
+  const bar = h("div", {class: "blocks" + (pct > 80 ? " high" : ""), role: "meter", "aria-label": label, "aria-valuemin": "0",
+    "aria-valuemax": "100", "aria-valuenow": pct ?? 0, "aria-valuetext": text},
+    Array.from({length: 20}, (_, i) => h("i", {class: share !== null && i < Math.round(share * 20) ? "f" : null})));
+  return h("div", {class: "meter-row"}, h("div", {class: "l"}, h("b", {}, label),
+    h("span", {class: "num muted"}, text + (pct > 80 ? " · fast voll" : ""))), bar);
+}
+function setupState(target, what) {
+  paint(target, [S.proxmox, what, S.befehle], () => S.proxmox ? [] : h("div", {class: "panel"}, h("div", {class: "bd"}, h("div", {class: "empty"},
+    h("h2", {}, "Noch kein Proxmox eingerichtet"),
+    h("p", {}, what + " Starte in Claude Code den Befehl /testumgebung:setup. Er führt dich Schritt für Schritt durch die Einrichtung."),
+    h("p", {class: "muted"}, "Berichte aus früheren Testläufen kannst du trotzdem ansehen.")))));
+}
+function status(m) {
+  const run = m.status === "running";
+  return h("span", {class: "state"}, h("span", {class: "dot" + (run ? " on" : "")}), run ? "läuft" : m.status === "stopped" ? "gestoppt" : m.status);
+}
+function deadline(m) {
+  if (!m.ablauf) return "keine Frist";
+  const left = (m.ablauf - Date.now() / 1000) / 3600;
+  return left < 0 ? h("span", {class: "tag warn"}, "abgelaufen seit " + span(left)) : "noch " + span(left);
+}
+function table(head, rows, stack = true) {
+  return h("table", {class: stack ? "stackable" : null}, h("thead", {}, h("tr", {}, head.map(x => h("th", {scope: "col"}, x)))),
+    h("tbody", {}, rows.map(cells => h("tr", {}, cells.map((c, i) => h("td", {
+      "data-label": head[i], class: i === 0 ? "first" : i === cells.length - 1 && head[i] === "Aktionen" ? "last" : null}, c))))));
+}
+const nameCell = m => [h("span", {class: "name"}, m.name), " ", h("span", {class: "muted mono"}, "VM " + m.vmid),
+  m.os ? h("div", {class: "small muted"}, m.os === "windows" ? "Windows" : "Linux", m.ip ? " · " + m.ip : "") : null];
+const loadCell = m => m.status === "running" ? h("span", {class: "num"}, `CPU ${de(Math.round((m.cpu || 0) * 100))} % · RAM ${de(m.ram_used)} GB`) : h("span", {class: "muted"}, "aus");
+const tests = () => S.maschinen.filter(m => m.eigene && m.art === "test");
+
+/* ---------- Übersicht ---------- */
+function drawOverview() {
+  setupState($("o-setup"), "Hier siehst du Auslastung und Testmaschinen.");
+  show($("o-load"), S.proxmox); show($("o-vmbox"), S.proxmox);
+  const half = S.maschinen.filter(m => m.aufbau);
+  paint($("hints"), [S.hinweise, S.proxmox], () => S.proxmox ? S.hinweise.map(t => h("li", {class: "note"}, t)) : []);
+  const c = S.kapazitaet || {}, node = S.einstellungen.node_audit;
+  $("o-server").textContent = S.server || "";
+  paint($("o-meters"), [c, node], () => [
+    node ? [meter("CPU", (c.cpu ?? 0) * 100, c.cpu === null || c.cpu === undefined ? 0 : 100, "", true),
+            meter("RAM", c.ram_total - c.ram_free, c.ram_total, "GB")] :
+      h("p", {class: "muted"}, "Die Auslastung des ganzen Servers darf der Account nicht lesen. Du kannst das Recht mit /testumgebung:setup geben."),
+    meter("Speicher " + (S.einstellungen.disk_storage || ""), c.disk_total - c.disk_free, c.disk_total, "GB"),
+    h("p", {class: "small muted"}, c.disk_free === null || c.disk_free === undefined ? "Freier Speicher ist unbekannt." :
+      `${de(c.disk_free)} GB Speicher frei${node ? `, ${de(c.ram_free)} GB RAM frei bei ${c.cores} Kernen` : ""}.`)]);
+  const list = tests();
+  $("o-count").textContent = `${list.filter(m => m.status === "running").length} laufen, höchstens ${S.max_vms} gleichzeitig`;
+  paint($("o-vms"), list.map(m => [m.vmid, m.name, m.status, m.cpu, m.ram_used, m.ablauf && Math.floor((m.ablauf - Date.now() / 1000) / 60)]), () =>
+    list.length ? table(["Maschine", "Zustand", "Auslastung", "Frist"], list.map(m => [nameCell(m), status(m), loadCell(m), deadline(m)]))
+      : h("div", {class: "empty"}, h("p", {}, "Gerade gibt es keine Testmaschine."), h("a", {href: "#maschinen"}, "Eine erstellen")));
+  const names = Object.keys(S.buildserver || {});
+  show($("o-buildbox"), names.length > 0);
+  paint($("o-builds"), [names, builds], () => names.map(n => buildCard(n, false)));
+  const target = $("h-target"), opts = [...(node ? [["node", "Proxmox-Server"]] : []), ...list.filter(m => m.status === "running").map(m => [String(m.vmid), `${m.name} (VM ${m.vmid})`])];
+  paint(target, opts, () => opts.map(([v, t]) => h("option", {value: v}, t)));
+  show(target, opts.length > 0);
+}
+
+/* ---------- Verlauf ---------- */
+async function loadHistory() {
+  const target = $("h-target").value;
+  history_ = target ? (await api("history?ziel=" + encodeURIComponent(target))).werte : [];
+  drawChart();
+}
+const NS = "http://www.w3.org/2000/svg";
+function s(tag, attrs, text) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+const clock = t => new Date(t * 1000).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
+function drawChart() {
+  const box = $("o-chart"), data = history_.filter(d => d.cpu !== null || d.ram !== null);
+  if (data.length < 2) { box.replaceChildren(h("p", {class: "muted"}, $("h-target").value ? "Noch keine Messwerte." : "Kein Verlauf verfügbar: Es läuft keine Maschine, deren Werte lesbar sind.")); return; }
+  const W = Math.max(260, box.clientWidth - 36), H = 190, L = 34, R = 46, T = 8, B = 22;
+  const t0 = data[0].zeit, t1 = data[data.length - 1].zeit;
+  const x = t => L + (W - L - R) * (t - t0) / Math.max(1, t1 - t0), y = v => T + (H - T - B) * (1 - Math.min(100, v) / 100);
+  const wasOpen = box.querySelector("details")?.open, hadFocus = box.contains(document.activeElement) && document.activeElement.tagName === "svg";
+  const svg = s("svg", {viewBox: `0 0 ${W} ${H}`, tabindex: "0", role: "img", "aria-label": "Verlauf von CPU und RAM. Mit den Pfeiltasten einzelne Werte lesen."});
+  for (const v of [0, 50, 100]) { svg.append(s("line", {x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid"}), s("text", {x: L - 7, y: y(v) + 4, "text-anchor": "end"}, v)); }
+  svg.append(s("text", {x: L, y: H - 4}, clock(t0)), s("text", {x: W - R, y: H - 4, "text-anchor": "end"}, clock(t1)));
+  const ends = [];
+  for (const [key, cls, label] of [["cpu", "l1", "CPU"], ["ram", "l2", "RAM"]]) {
+    let d = "", pen = false;
+    for (const p of data) { if (p[key] === null) { pen = false; continue; } d += `${pen ? "L" : "M"}${x(p.zeit).toFixed(1)} ${y(p[key]).toFixed(1)}`; pen = true; }
+    svg.append(s("path", {d, class: cls}));
+    const last = [...data].reverse().find(p => p[key] !== null);
+    if (last) ends.push({label, y: y(last[key]) + 4});
+  }
+  ends.sort((a, b) => a.y - b.y);
+  if (ends.length === 2 && ends[1].y - ends[0].y < 14) { const mid = (ends[0].y + ends[1].y) / 2; ends[0].y = mid - 7; ends[1].y = mid + 7; }
+  for (const e of ends) svg.append(s("text", {x: W - R + 8, y: e.y}, e.label));
+  const cross = s("line", {y1: T, y2: H - B, class: "cross", visibility: "hidden"});
+  svg.append(cross);
+  const tip = h("div", {class: "tip", hidden: true});
+  let at = data.length - 1;
+  const point = i => {
+    at = Math.max(0, Math.min(data.length - 1, i));
+    const p = data[at], px = x(p.zeit);
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+    tip.replaceChildren(h("b", {}, clock(p.zeit)), ` · CPU ${de(p.cpu)} % · RAM ${de(p.ram)} %`);
+    tip.hidden = false;
+    const scale = svg.clientWidth / W;
+    tip.style.left = Math.max(0, Math.min(svg.clientWidth - tip.offsetWidth, px * scale - tip.offsetWidth / 2)) + "px";
+    tip.style.top = "0px";
+  };
+  const hide = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); };
+  svg.addEventListener("pointermove", e => {
+    const r = svg.getBoundingClientRect(), t = t0 + ((e.clientX - r.left) * W / r.width - L) / (W - L - R) * (t1 - t0);
+    let best = 0;
+    data.forEach((p, i) => { if (Math.abs(p.zeit - t) < Math.abs(data[best].zeit - t)) best = i; });
+    point(best);
+  });
+  svg.addEventListener("pointerleave", hide);
+  svg.addEventListener("blur", hide);
+  svg.addEventListener("focus", () => point(at));
+  svg.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); point(at + (e.key === "ArrowLeft" ? -1 : 1)); } });
+  const values = h("details", {class: "values", open: wasOpen}, h("summary", {}, "Werte als Tabelle"), h("div", {class: "scroll"},
+    table(["Zeit", "CPU %", "RAM %"], [...data].reverse().map(p => [clock(p.zeit), de(p.cpu), de(p.ram)]), false)));
+  box.replaceChildren(h("div", {class: "legend"}, h("span", {}, h("i", {class: "k1"}), "CPU"), h("span", {}, h("i", {class: "k2"}), "RAM")),
+    h("div", {class: "chart"}, svg, tip), values);
+  if (hadFocus) svg.focus();
+}
+
+/* ---------- Maschinen ---------- */
+function actions(m) {
+  if (busy(m)) return h("span", {class: "muted"}, "Aktion läuft");
+  const run = m.status === "running", k = m.vmid;
+  return h("div", {class: "acts"},
+    run ? button("Herunterfahren", "down" + k, b => power(m, "shutdown", b)) : button("Starten", "up" + k, b => power(m, "start", b), "primary"),
+    m.art === "test" ? button("Zurücksetzen", "reset" + k, b => reset(m, b)) : null,
+    m.art === "test" ? button("Löschen", "del" + k, b => remove(m, b), "danger") : null,
+    run || m.art === "test" ? h("details", {class: "more", "data-key": "more" + k}, h("summary", {"data-key": "sum" + k, "aria-label": "Mehr Aktionen für " + m.name}, "Mehr"), h("div", {},
+      run ? button("Neu starten", "re" + k, b => power(m, "reboot", b)) : null,
+      run ? button("Hart ausschalten", "off" + k, async b => {
+        if (await ask(`${m.name} (VM ${m.vmid}) hart ausschalten?`, "Wie Stecker ziehen: Nicht gespeicherte Daten gehen verloren.", "Ausschalten", true)) power(m, "stop", b);
+      }) : null,
+      m.art === "test" ? button(`Frist um ${S.ttl_hours} Std. verlängern`, "ext" + k, b => act("extend", {...vm(m), stunden: S.ttl_hours}, b)) : null)) : null);
+}
+function drawMachines() {
+  setupState($("m-setup"), "Testmaschinen und Vorlagen gibt es erst mit einem Server.");
+  show($("m-main"), S.proxmox);
+  if (!S.proxmox) return;
+  const running = new Set(jobs.filter(j => j.status === "laeuft").flatMap(j => j.keys));
+  const sig = m => [m.vmid, m.name, m.status, m.cpu, m.ram_used, m.aufbau, m.ip, m.snapshot, running.has("vm:" + m.vmid), running.has("erstellen"),
+    m.ablauf && Math.floor((m.ablauf - Date.now() / 1000) / 60)];
+  const half = S.maschinen.filter(m => m.eigene && m.aufbau);
+  show($("m-halfbox"), half.length > 0);
+  paint($("m-half"), half.map(sig), () => table(["Maschine", "Stehen geblieben bei", "Aktionen"], half.map(m => [nameCell(m), m.aufbau,
+    running.has("erstellen") || busy(m) ? h("span", {class: "muted"}, "Wird gerade erstellt") : h("div", {class: "acts"},
+      button("Fortsetzen", "fin" + m.vmid, b => act("finish", vm(m), b), "primary"),
+      button("Entfernen", "del" + m.vmid, b => remove(m, b), "danger"))])));
+  const list = tests();
+  $("m-count").textContent = `${list.filter(m => m.status === "running").length} laufen, höchstens ${S.max_vms} gleichzeitig`;
+  paint($("m-list"), [list.map(sig), S.ttl_hours], () => list.length ?
+    table(["Maschine", "Zustand", "Auslastung", "Frist", "Aktionen"], list.map(m => [nameCell(m), status(m),
+      h("span", {}, loadCell(m), h("div", {class: "small muted num"}, `${de(m.cores)} Kerne, ${de(m.ram)} GB RAM, ${de(m.disk)} GB Platte`)), deadline(m), actions(m)]))
+    : h("div", {class: "empty"}, h("p", {}, "Noch keine Testmaschine. Erstelle unten eine aus einer Vorlage.")));
+  const other = S.maschinen.filter(m => m.pool !== "extern" && !m.aufbau && !(m.eigene && (m.art === "test" || m.art === "vorlage")));
+  show($("m-otherbox"), other.length > 0);
+  paint($("m-other"), other.map(sig), () => table(["Maschine", "Zustand", "Art", "Aktionen"], other.map(m => [nameCell(m), status(m),
+    m.eigene ? (m.art === "bau" ? "Buildserver" : m.art) : "nicht vom Plugin verwaltet", m.eigene ? actions(m) : h("span", {class: "muted"}, "keine")])));
+  const templates = S.maschinen.filter(m => m.eigene && m.art === "vorlage" && !m.aufbau);
+  show($("f-create"), templates.length > 0);
+  show($("c-empty"), templates.length === 0);
+  paint($("c-empty"), templates.length, () => h("p", {}, "Es gibt noch keine Vorlage. Erstelle unten eine Linux-Vorlage oder trage unter Zugänge eine vorhandene ein."));
+  const select = $("c-template"), old = select.value;
+  paint(select, templates.map(m => [m.vmid, m.name, m.ersetzt_durch]), () => [...templates].sort((a, b) => !!a.ersetzt_durch - !!b.ersetzt_durch)
+    .map(m => h("option", {value: m.vmid}, `${m.name} (VM ${m.vmid})${m.ersetzt_durch ? ", ältere Fassung" : ""}`)));
+  if (templates.some(m => String(m.vmid) === old)) select.value = old;
+  $("c-hours").placeholder = S.ttl_hours;
+}
+function fillPurposes() {
+  const sel = $("t-zweck");
+  if (sel.options.length) return;
+  sel.append(...Object.entries(S.zwecke).map(([v, t]) => h("option", {value: v}, t)));
+  if (S.zwecke["linux-ui"]) sel.value = "linux-ui";
+}
+let recFor = "";
+async function recommend() {
+  if (!S?.proxmox || recFor === $("t-zweck").value) return;
+  recFor = $("t-zweck").value;
+  try {
+    const r = await api("recommend?zweck=" + encodeURIComponent(recFor));
+    $("t-cores").value = r.cores; $("t-ram").value = r.ram; $("t-disk").value = r.disk;
+    $("t-rec").className = "full note " + (r.passt ? "info" : "bad");
+    $("t-rec").replaceChildren(h("b", {}, `Empfohlen: ${r.cores} Kerne, ${r.ram} GB RAM, ${r.disk} GB Festplatte. `), r.grund,
+      ` Mindestens ${r.minimum.cores} Kerne, ${r.minimum.ram} GB RAM, ${r.minimum.disk} GB.`, r.hinweise.map(x => h("div", {}, x)));
+  } catch (e) { recFor = ""; $("t-rec").textContent = e.message; }
+}
+
+/* ---------- Zugänge ---------- */
+function drawAccess() {
+  setupState($("z-setup"), "Server, Vorlagen und Buildserver verwaltest du nach der Einrichtung.");
+  show($("z-main"), S.proxmox);
+  if (!S.proxmox) return;
+  const e = S.einstellungen;
+  paint($("z-server"), [e, S.passwort_ort, S.herkunft], () => [["Adresse", `${e.host}:${e.port}`], ["Node", e.node || "automatisch"], ["Account", e.user],
+    ["Speicher für Festplatten", e.disk_storage], ["Speicher für Images", e.image_storage], ["Netzwerk", e.bridge],
+    ["Vom lokalen Netz getrennt", e.isolate ? "ja" : "nein"], ["Passwort liegt in", S.passwort_ort || "nicht gespeichert"],
+    ["Gilt für", S.herkunft === "Projekt" ? "nur dieses Projekt" : "alle Projekte"]].map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+  paint($("z-pwcmd"), S.befehle.passwort, () => command(S.befehle.passwort));
+  paint($("f-limits").querySelector("p"), S.max_vms + "/" + S.ttl_hours, () => {
+    $("l-max").value = S.max_vms; $("l-ttl").value = S.ttl_hours;
+    return "Die Grenze prüft nur das Plugin, nicht Proxmox. Nach Ablauf der Frist wird nichts automatisch gelöscht.";
+  });
+  const templates = S.maschinen.filter(m => m.eigene && m.art === "vorlage" && !m.aufbau);
+  const age = m => m.erstellt ? Math.floor((Date.now() / 1000 - m.erstellt) / 86400) : null;
+  paint($("z-templates"), templates.map(m => [m.vmid, m.name, age(m), m.ersetzt_durch, busy(m)]), () => templates.length ?
+    table(["Vorlage", "Herkunft", "Alter", "Aktionen"], templates.map(m => [nameCell(m),
+      m.pool === "extern" ? "deine eigene" : "vom Plugin erstellt",
+      [age(m) === null ? "unbekannt" : age(m) + " Tage ", m.ersetzt_durch ? h("span", {class: "tag"}, "ersetzt durch VM " + m.ersetzt_durch)
+        : age(m) > 30 && m.pool !== "extern" ? h("span", {class: "tag warn"}, "auffrischen") : null],
+      busy(m) ? h("span", {class: "muted"}, "Aktion läuft") : h("div", {class: "acts"},
+        m.pool !== "extern" && m.os === "linux" ? button("Auffrischen", "ref" + m.vmid, async b => {
+          if (await ask(`${m.name} (VM ${m.vmid}) auffrischen?`, "Es entsteht eine neue Fassung mit aktuellen Updates. Die alte Vorlage bleibt bestehen. Das dauert einige Minuten.", "Auffrischen")) act("refresh", vm(m), b);
+        }) : null,
+        button("Aus der Liste nehmen", "for" + m.vmid, async b => {
+          if (await ask(`${m.name} (VM ${m.vmid}) aus der Liste nehmen?`, "Die Vorlage bleibt auf dem Server. Testmaschinen, die von ihr abstammen, lassen sich dann nicht mehr neu klonen.", "Aus der Liste nehmen", true)) act("forget", vm(m), b);
+        }, "danger"))])) : h("div", {class: "empty"}, h("p", {}, "Noch keine Vorlage. Erstelle eine unter Maschinen oder trage unten eine vorhandene ein.")));
+  show($("z-adoptbox"), adoptable.length > 0);
+  paint($("z-adopt"), adoptable, () => table(["Maschine", "Pool", "Aktionen"], adoptable.map(m => [
+    [h("span", {class: "name"}, m.name), " ", h("span", {class: "muted mono"}, "VM " + m.vmid)], m.pool,
+    button("Übernehmen", "ad" + m.vmid, async b => { if (await act("adopt", {vmid: m.vmid}, b)) await loadPage(); })])));
+  const names = Object.keys(S.buildserver || {});
+  paint($("z-builds"), [names, builds, jobs.filter(j => j.status === "laeuft").length], () => names.length ? names.map(n => buildCard(n, true))
+    : h("p", {class: "muted"}, "Noch kein Buildserver eingetragen. Als neue VM erstellst du einen mit /testumgebung:create."));
+  show($("f-scan"), S.buildserver_modul);
+}
+function usageView(w) {
+  return h("div", {class: "meters"}, meter("CPU", w.cpu, 100, "", true), meter("RAM", w.ram_used, w.ram_total, "GB"),
+    meter("Festplatte", w.disk_used, w.disk_total, "GB"));
+}
+function buildCard(name, manage) {
+  const e = S.buildserver[name] || {}, u = builds[name];
+  return h("div", {class: "group"},
+    h("h3", {}, name, " ", h("span", {class: "muted mono"}, e.art === "vm" ? `VM ${e.vmid}` : `${e.user}@${e.host}`)),
+    !S.buildserver_modul ? h("p", {class: "muted"}, "Die Auslastung kann diese Version noch nicht lesen.") : !u ? h("p", {class: "muted"}, "Auslastung wird abgefragt.")
+      : u.ok ? usageView(u.werte) : h("p", {class: "note bad"}, u.fehler),
+    manage && S.buildserver_modul ? h("div", {class: "acts"}, button("Prüfen", "bchk" + name, b => act("build_check", {name}, b)), button("Aus der Liste nehmen", "bdel" + name, async b => {
+      if (await ask(`Buildserver ${name} aus der Liste nehmen?`, "Der Rechner oder die VM bleibt bestehen. Das Plugin nutzt ihn nur nicht mehr.", "Aus der Liste nehmen", true)) act("build_remove", {name}, b);
+    }, "danger")) : null);
+}
+async function scan(event) {
+  event.preventDefault();
+  const b = event.submitter, host = $("b-host").value.trim(), port = Number($("b-port").value), name = $("b-name").value, user = $("b-user").value.trim();
+  const r = await act("build_scan", {host, port, user}, b);
+  if (!r) return;
+  const key = r.scan.hostkey, print = r.scan.fingerabdruck;
+  const box = h("input", {type: "checkbox", id: "b-ok"});
+  const add = h("button", {type: "button", class: "primary", disabled: true, onclick: async () => {
+    if (await act("build_add", {name, host, port, user, hostkey: key}, add)) { $("b-confirm").replaceChildren(); $("f-scan").reset(); }
+  }}, "Buildserver eintragen");
+  box.addEventListener("change", () => { add.disabled = !box.checked; });
+  $("b-confirm").replaceChildren(h("div", {class: "note info stack"},
+    h("p", {}, `Fingerabdruck von ${host}:${port}. Vergleiche ihn auf dem Rechner selbst mit:`),
+    command("ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub"), h("p", {class: "mono"}, print),
+    h("p", {}, "Gib vor dem Eintragen in deinem Terminal den Schlüssel des Plugins auf dem Rechner frei. Dabei wird dein Passwort für den Rechner einmal abgefragt:"),
+    command(r.scan.befehl),
+    h("label", {class: "check"}, box, "Ich habe den Fingerabdruck verglichen, er stimmt."), h("div", {}, add)));
+}
+
+/* ---------- Aufräumen ---------- */
+const picked = () => [...$("a-list").querySelectorAll("input:checked")];
+function pickRow(item, server) {
+  const meta = [item.vmid ? "VM " + item.vmid : null, item.groesse_gb ? size(item.groesse_gb) : null,
+    item.alter_stunden != null ? span(item.alter_stunden) + " alt" : null].filter(Boolean).join(" · ");
+  // Befehle mit sudo werden gezeigt, damit man vor dem Löschen sieht, was läuft.
+  const cmd = String(item.id).startsWith("allgemein:") ? item.befehl : null;
+  return h("label", {class: "pick"}, h("input", {type: "checkbox", value: item.id, "data-server": server || "", "data-name": item.name || item.titel || item.id,
+    "data-vmid": item.vmid || "", "data-key": "p" + (server || "") + item.id, onchange: countPicked}),
+    h("span", {}, h("b", {}, item.name || item.titel || item.id), item.hinweis ? h("span", {class: item.abgelaufen ? "tag warn" : "muted"}, item.hinweis) : null,
+      h("span", {class: "meta"}, meta), cmd ? h("code", {class: "cmdline"}, cmd) : null));
+}
+function groups(items, server) {
+  const by = {};
+  for (const item of items) (by[item.gruppe || "Sonstiges"] ||= []).push(item);
+  return Object.entries(by).map(([g, list]) => h("div", {class: "group"}, h("h3", {}, server ? `${server}: ${g}` : g), list.map(x => pickRow(x, server))));
+}
+async function loadCleanup() {
+  const general = $("a-general").checked;
+  $("a-reload").disabled = true;
+  if (!cleanup) $("a-list").replaceChildren(h("p", {class: "muted"}, "Liste wird geladen."));
+  try { cleanup = await api("cleanup" + (general ? "?allgemein=1" : "")); } finally { $("a-reload").disabled = false; }
+  const keep = new Set(picked().map(x => x.dataset.key));
+  const parts = groups(cleanup.eintraege);
+  for (const [name, b] of Object.entries(cleanup.buildserver)) {
+    if (!b.ok) parts.push(h("p", {class: "note bad group"}, `${name}: ${b.fehler}`));
+    else parts.push(...groups(b.liste, name));
+  }
+  if (cleanup.fehler) parts.unshift(h("p", {class: "note bad"}, cleanup.fehler));
+  $("a-list").replaceChildren(...(parts.length ? parts : [h("div", {class: "empty"}, h("p", {}, "Nichts zum Aufräumen. Abgelaufene Testmaschinen, Fehler-Snapshots und halbfertige VMs tauchen hier auf."))]));
+  for (const x of $("a-list").querySelectorAll("input")) x.checked = keep.has(x.dataset.key);
+  show($("a-adminbox"), cleanup.dateien_nur_admin.length > 0);
+  $("a-admin").replaceChildren(...cleanup.dateien_nur_admin.map(f => h("div", {class: "group"},
+    h("p", {class: "small"}, h("span", {class: "mono"}, f.datei), h("span", {class: "muted"}, " · " + size(f.groesse_gb))), command(f.admin_befehl))));
+  countPicked();
+}
+function countPicked() {
+  const n = picked().length;
+  $("a-count").textContent = n ? `${n} ausgewählt` : "Nichts ausgewählt";
+  $("a-go").disabled = !n;
+}
+async function runCleanup() {
+  const chosen = picked(), ids = [], bs = {};
+  for (const x of chosen) x.dataset.server ? (bs[x.dataset.server] ||= []).push(x.value) : ids.push(x.value);
+  const lines = h("ul", {}, chosen.map(x => h("li", {}, x.dataset.name + (x.dataset.vmid ? ` (VM ${x.dataset.vmid})` : "") + (x.dataset.server ? ` auf ${x.dataset.server}` : ""))));
+  if (!await ask(`${chosen.length === 1 ? "Diesen Eintrag" : `Diese ${chosen.length} Einträge`} endgültig löschen?`, [lines, "Das lässt sich nicht rückgängig machen."], "Endgültig löschen", true)) return;
+  if (await act("cleanup", {ids, builds: bs, allgemein: $("a-general").checked}, $("a-go"))) { for (const x of chosen) x.checked = false; countPicked(); }
+}
+
+/* ---------- Berichte ---------- */
+const verdict = r => h("span", {class: "tag " + (r === "bestanden" ? "ok" : r === "fehlgeschlagen" ? "bad" : "")}, r === "uebersprungen" ? "übersprungen" : r);
+async function loadReports() {
+  reports = (await api("reports")).berichte;
+  show($("r-main"), reports.length > 0);
+  paint($("r-empty"), reports.length, () => reports.length ? [] : h("div", {class: "panel"}, h("div", {class: "bd"}, h("div", {class: "empty"},
+    h("h2", {}, "Noch keine Berichte"), h("p", {}, "Nach einem Testlauf mit /testumgebung:test findest du hier jeden Schritt mit Ergebnis und Screenshot.")))));
+  if (!reports.length) return;
+  if (!reports.some(r => r.name === openReport)) await openOne(reports[0].name); else drawReportList();
+}
+function drawReportList() {
+  paint($("r-list"), [reports, openReport], () => reports.map(r => h("li", {}, h("button", {type: "button", "data-key": "r" + r.name,
+    "aria-current": r.name === openReport ? "true" : null, onclick: () => openOne(r.name)},
+    h("b", {}, r.titel), h("span", {class: "small muted"}, `${r.datum} · ${r.maschine}`),
+    h("span", {}, verdict(r.ergebnis), h("span", {class: "small muted"}, ` ${r.schritte - r.fehlgeschlagen} von ${r.schritte} ohne Fehler`))))));
+}
+async function openOne(name) {
+  openReport = name;
+  drawReportList();
+  const r = await api("report?name=" + encodeURIComponent(name));
+  if (openReport !== name) return;
+  $("r-detail").replaceChildren(h("div", {class: "hd"}, h("h2", {}, r.titel), h("span", {class: "sub"}, `${r.datum} · ${r.maschine}`), verdict(r.ergebnis)),
+    h("div", {class: "bd"}, r.schritte.map(st => {
+      const src = st.bild ? "/api/bild?name=" + encodeURIComponent(name) + "&datei=" + encodeURIComponent(st.bild) : null;
+      const img = src ? h("img", {src, alt: "Screenshot zu " + st.titel, loading: "lazy"}) : null;
+      const shot = src ? h("button", {type: "button", class: "shot", "aria-label": "Screenshot vergrößern: " + st.titel, onclick: () => {
+        $("pic").src = src; $("pic").alt = "Screenshot zu " + st.titel; $("picture").showModal();
+      }}, img) : null;
+      img?.addEventListener("error", () => shot.replaceWith(h("p", {class: "muted small"}, "Screenshot fehlt.")));
+      return h("div", {class: "step"}, h("div", {}, h("h3", {}, verdict(st.ergebnis), st.titel),
+        st.geaendert ? h("p", {class: "small"}, h("span", {class: "tag warn"}, "anders als beim letzten Lauf")) : null,
+        st.notiz ? h("p", {}, st.notiz) : null), shot);
+    })));
+}
+
+/* ---------- Aufträge ---------- */
+function drawJobs() {
+  const list = jobs.filter(j => !dismissed.has(j.id)).reverse();
+  paint($("jobs"), list.map(j => [j.id, j.status, j.fortschritt]), () => list.map(j => h("div", {class: "job " + j.status},
+    h("span", {class: "dot " + (j.status === "fertig" ? "on" : j.status === "fehler" ? "bad" : "")}),
+    h("div", {}, h("b", {}, j.titel), h("div", {class: "msg"}, j.status === "laeuft" ? j.fortschritt : j.meldung),
+      j.details.length ? h("details", {"data-key": "j" + j.id}, h("summary", {}, "Einzelheiten"), h("ul", {}, j.details.map(x => h("li", {}, x)))) : null),
+    j.status === "laeuft" ? h("span", {class: "busy", "aria-label": "läuft"}, h("i"), h("i"), h("i")) :
+      button("Ausblenden", "x" + j.id, () => { dismissed.add(j.id); drawJobs(); }))));
+}
+async function loadJobs() {
+  const fresh = (await api("jobs")).jobs;
+  const done = fresh.filter(j => j.status !== "laeuft" && !seen.has(j.id));
+  done.forEach(j => seen.add(j.id));
+  jobs = fresh;
+  drawJobs();
+  draw();
+  if (done.length) { await loadState(); await loadPage(); }
+}
+
+/* ---------- Laden und Wechseln ---------- */
+const page = () => PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "uebersicht";
+function draw() {
+  if (!S) return;
+  const p = page();
+  if (p === "uebersicht") drawOverview();
+  if (p === "maschinen") drawMachines();
+  if (p === "zugaenge") drawAccess();
+}
+let lastState = 0;
+async function loadState() {
+  S = await api("state");
+  lastState = Date.now();
+  $("conndot").className = "dot " + (S.fehler ? "bad" : S.proxmox ? "on" : "");
+  $("conn").textContent = S.fehler ? "Proxmox: Fehler" : S.proxmox ? "Proxmox: verbunden mit " + S.server : "Proxmox: nicht eingerichtet";
+  alertNote("state", S.fehler, "bad", S.fehler && /Passwort/.test(S.fehler) ? command(S.befehle.passwort) : null);
+  fillPurposes();
+  draw();
+}
+async function loadPage() {
+  const p = page();
+  if (!S) return;
+  if (p === "uebersicht" && S.proxmox) await loadHistory();
+  if (p === "maschinen") await recommend();
+  if (p === "zugaenge" && S.proxmox) { adoptable = (await api("adoptable")).maschinen; draw(); }
+  if ((p === "uebersicht" || p === "zugaenge") && Object.keys(S.buildserver || {}).length && S.buildserver_modul) {
+    api("builds").then(r => { builds = r.buildserver; draw(); }, () => {});
+  }
+  if (p === "aufraeumen") await loadCleanup();
+  if (p === "berichte") await loadReports();
+}
+function guard(promise) { promise.catch(e => { if (!dead) alertNote("act", e.message, "bad"); }); }
+function route() {
+  const p = page();
+  for (const name of PAGES) show($("page-" + name), name === p);
+  for (const a of document.querySelectorAll("nav a")) a.getAttribute("href") === "#" + p ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  alertNote("act", "");
+  draw();
+  guard(loadPage());
+}
+
+$("quit").addEventListener("click", async () => {
+  if (!await ask("Panel beenden?", jobs.some(j => j.status === "laeuft") ? "Es läuft noch ein Auftrag. Er wird abgebrochen." : "Du kannst es jederzeit mit /testumgebung:panel neu öffnen.", "Beenden")) return;
+  await act("quit", {});
+  dead = true;
+  document.querySelector("main").replaceChildren(h("div", {class: "panel"}, h("div", {class: "bd"}, h("div", {class: "empty"}, h("h2", {}, "Panel beendet"), h("p", {}, "Du kannst diesen Tab schließen.")))));
+});
+$("h-target").addEventListener("change", () => guard(loadHistory()));
+$("t-zweck").addEventListener("change", () => guard(recommend()));
+$("z-test").addEventListener("click", e => act("servertest", {}, e.currentTarget));
+$("a-reload").addEventListener("click", () => guard(loadCleanup()));
+$("a-general").addEventListener("change", () => guard(loadCleanup()));
+$("a-go").addEventListener("click", runCleanup);
+$("f-scan").addEventListener("submit", scan);
+$("f-create").addEventListener("submit", e => {
+  e.preventDefault();
+  const body = {vorlage: Number($("c-template").value)};
+  if ($("c-name").value) body.name = $("c-name").value;
+  if ($("c-hours").value) body.stunden = Number($("c-hours").value);
+  act("create", body, e.submitter);
+});
+$("f-template").addEventListener("submit", async e => {
+  e.preventDefault();
+  const b = e.submitter, body = {name: $("t-name").value, zweck: $("t-zweck").value, release: $("t-release").value,
+    cores: Number($("t-cores").value), ram: Number($("t-ram").value), disk: Number($("t-disk").value),
+    pakete: $("t-packages").value.split(/[\s,]+/).filter(Boolean)};
+  if ($("t-base").value) body.rohfassung = Number($("t-base").value);
+  if (await ask(`Vorlage „${body.name}“ erstellen?`, [`Ubuntu ${body.release} mit ${body.cores} Kernen, ${body.ram} GB RAM und ${body.disk} GB Festplatte.`,
+      body.pakete.length ? "Zusätzliche Pakete: " + body.pakete.join(", ") : "Ohne zusätzliche Pakete."], "Erstellen")) act("template", body, b);
+});
+$("f-register").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (await act("register", {vmid: Number($("r-vmid").value), os: $("r-os").value, user: $("r-user").value}, e.submitter)) e.target.reset();
+});
+$("f-limits").addEventListener("submit", e => {
+  e.preventDefault();
+  act("limits", {max_vms: Number($("l-max").value), ttl_hours: Number($("l-ttl").value)}, e.submitter);
+});
+document.addEventListener("click", e => {
+  for (const d of document.querySelectorAll("details.more[open]")) if (!d.contains(e.target) || e.target.closest("button")) d.open = false;
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") for (const d of document.querySelectorAll("details.more[open]")) { d.open = false; d.querySelector("summary").focus(); }
+});
+let resizing;
+addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (page() === "uebersicht") drawChart(); }, 150); });
+addEventListener("hashchange", route);
+
+/* Nachfragen nur, solange die Seite sichtbar ist. Sonst beendet sich das Panel nach 30 Minuten. */
+async function tick() {
+  if (dead) return;
+  if (document.visibilityState === "visible") {
+    try {
+      if (jobs.some(j => j.status === "laeuft")) await loadJobs();
+      if (Date.now() - lastState > 15000) {
+        await loadJobs(); await loadState();
+        if (page() === "uebersicht") await loadPage();
+      }
+    } catch (e) { /* Meldung steht schon oben */ }
+  }
+  setTimeout(tick, 2000);
+}
+route();
+guard(loadState().then(loadJobs).then(loadPage).then(tick));
+</script>
+</body>
+</html>

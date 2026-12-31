@@ -6,7 +6,7 @@
     {
       "name": "testumgebung",
       "source": "./",
-      "description": "Geführtes Setup für Tests auf dem eigenen Proxmox-Server"
+      "description": "Test-VMs, UI-Tests und Android-Builds auf dem eigenen Proxmox-Server"
     }
   ]
 }

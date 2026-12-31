@@ -1,9 +1,20 @@
 {
   "name": "testumgebung",
-  "version": "0.2.0",
-  "description": "Richtet Schritt für Schritt eine Testumgebung auf einem vorhandenen Proxmox-Server ein",
+  "version": "1.0.0",
+  "description": "Testumgebung auf deinem Proxmox-Server: VMs erstellen, Oberflächen testen, Android bauen, aufräumen, mit Webpanel",
   "author": {
     "name": "maxa04"
   },
-  "repository": "https://github.com/maxa04/claude_testlab"
+  "repository": "https://github.com/maxa04/claude_testlab",
+  "mcpServers": {
+    "testumgebung": {
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/testumgebung",
+        "--project",
+        "${CLAUDE_PROJECT_DIR}",
+        "mcp"
+      ]
+    }
+  }
 }

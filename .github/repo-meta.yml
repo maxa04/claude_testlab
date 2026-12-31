@@ -1,6 +1,6 @@
 description: >
   Gib Claude Code einen eigenen, begrenzten Bereich auf deinem Proxmox-Server.
-  Plugin mit geführtem Setup für Account, Rechte und Verbindungstest.
+  Plugin für Test-VMs, UI-Tests unter Linux und Windows, Android-Builds und Aufräumen, mit Webpanel.
 topics:
   - ai
   - ai-agents

@@ -3,9 +3,9 @@ import textwrap
 
 TEST_POOL, FEST_POOL = "claude-test", "claude-fest"
 _BASIS = ["Pool.Audit", "VM.Allocate", "VM.Audit", "VM.PowerMgmt", "VM.Console", "VM.Snapshot",
-          "VM.Snapshot.Rollback", "VM.Config.Cloudinit"]
+          "VM.Snapshot.Rollback", "VM.Config.Cloudinit", "VM.Config.Options"]
 _FEST = ["VM.Clone", "VM.Config.Disk", "VM.Config.CDROM", "VM.Config.CPU", "VM.Config.Memory",
-         "VM.Config.Network", "VM.Config.HWType", "VM.Config.Options"]
+         "VM.Config.Network", "VM.Config.HWType"]
 _AGENT = {8: ["VM.Monitor"], 9: ["VM.GuestAgent.Audit", "VM.GuestAgent.FileRead"]}
 _SPEICHER = ["Datastore.AllocateSpace", "Datastore.AllocateTemplate", "Datastore.Audit"]
 ROLES = ("TestumgebungTest", "TestumgebungFest", "TestumgebungSpeicher", "TestumgebungNetz", "TestumgebungNode")
@@ -111,6 +111,25 @@ def revoke_script(cfg):
     return "\n".join([*_START, f"pveum user delete {cfg['user']}", f"for r in {' '.join(ROLES[:3])} \\",
                       f"  {' '.join(ROLES[3:])}; do", "  pveum role delete $r 2>/dev/null || true", "done",
                       'echo "Fertig: Der Zugriff ist entzogen."', ")", ""])
+
+
+def image_script(cfg, release="noble"):
+    """Nur Proxmox 8: legt die Rohfassung einer Linux-Vorlage an. Alles danach macht der Account selbst."""
+    file = f"{release}-server-cloudimg-amd64.img"
+    return "\n".join([
+        *_START, "cd /var/tmp",
+        f"U=https://cloud-images.ubuntu.com/{release}/current",
+        f"F={file}", "wget -q --show-progress -O $F $U/$F",
+        "wget -qO- $U/SHA256SUMS | grep \" \\*$F\\$\" \\", "  | sha256sum -c -",
+        "I=$(pvesh get /cluster/nextid)",
+        "D=import-from=/var/tmp/$F,discard=on,ssd=1", f"qm create $I --name cv-rohfassung --pool {FEST_POOL} \\",
+        "  --scsihw virtio-scsi-single --memory 2048 \\", f"  --scsi0 {cfg['disk_storage']}:0,$D,iothread=1",
+        "rm -f $F", 'echo "Fertig: Rohfassung ist VM $I"', ")", ""])
+
+
+def share_template_script(cfg, vmid):
+    """Gibt eine eigene Vorlage des Nutzers zum Klonen frei."""
+    return f"pveum acl modify /vms/{int(vmid)} \\\n  --users {cfg['user']} --roles PVETemplateUser\n"
 
 
 def cleanup_command(cfg, path):
