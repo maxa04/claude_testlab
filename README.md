@@ -149,7 +149,7 @@ Claude Code läuft mit deinen Benutzerrechten. Das Plugin gibt das Passwort nie 
 | Teil | Geprüft |
 |---|---|
 | Setup, Rechte, Verbindungstest | an einem echten Proxmox VE 9.3 |
-| Vorlagen, Klone, Zurücksetzen, Löschregeln, Aufräumen | an einem echten Proxmox VE 9.3 |
+| Vorlagen, Klone, Zurücksetzen, Löschregeln, Aufräumen | an einem echten Proxmox VE 9.3 mit einer leeren Mini-VM |
 | Abschottung vom privaten Netz | Regeln an Proxmox VE 9.3 gesetzt, ihre Wirkung noch nicht gemessen |
 | Bildschirm, Maus und Tastatur | Bild an Proxmox VE 9.3, Eingaben an einer echten QEMU-VM |
 | Einrichtung von Ubuntu mit Desktop, Programm öffnen | in einer echten Ubuntu-VM, außerhalb von Proxmox |
